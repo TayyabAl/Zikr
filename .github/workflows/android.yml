@@ -1,0 +1,169 @@
+name: Android build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode release key (only if secrets are configured)
+        env:
+          KEYSTORE_B64: ${{ secrets.ZIKR_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ZIKR_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Release key configured."
+          else
+            echo "No release key secret; release APK is signed with the shared dev key."
+          fi
+
+      - name: Unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Build debug and release APKs
+        env:
+          ZIKR_KEYSTORE_PASSWORD: ${{ secrets.ZIKR_KEYSTORE_PASSWORD }}
+          ZIKR_KEY_ALIAS: ${{ secrets.ZIKR_KEY_ALIAS }}
+          ZIKR_KEY_PASSWORD: ${{ secrets.ZIKR_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleDebug assembleRelease
+
+      - name: Lint
+        run: ./gradlew --no-daemon lintDebug
+
+      - name: Test summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          t = f = e = s = 0
+          for path in glob.glob("app/build/test-results/testDebugUnitTest/*.xml"):
+              r = ET.parse(path).getroot()
+              t += int(r.get("tests")); f += int(r.get("failures")); e += int(r.get("errors")); s += int(r.get("skipped"))
+          print(f"### Unit tests\n{t} tests, {f} failures, {e} errors, {s} skipped")
+          PY
+          tail -n 3 "$GITHUB_STEP_SUMMARY"
+
+      - name: Collect APKs
+        run: |
+          VERSION=$(grep -m1 'versionName = ' app/build.gradle.kts | sed -E 's/.*"(.*)".*/\1/')
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/zikr-$VERSION-debug.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/zikr-$VERSION-release.apk"
+          ls -lh dist | tee apk-sizes.txt
+          { echo "### APKs"; echo '```'; cat apk-sizes.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      # Rolling pre-release with the newest APKs (GitHub Releases do not use artifact storage).
+      - name: Publish latest-dev pre-release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest-dev --yes --cleanup-tag || true
+          gh release create latest-dev dist/* \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Zikr latest dev build" \
+            --notes "Automatic build of ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Install the release APK on your phone. Not for public distribution until signed with the release key."
+
+      - name: Upload APKs (workflow artifact)
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: zikr-apks
+          path: dist/*.apk
+          retention-days: 14
+
+      - name: Upload reports
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          retention-days: 7
+
+  # Install-and-launch verification on Android 10 (API 29) with 3 GB RAM, like the Redmi 9C.
+  android10-device-test:
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Instrumented tests on API 29 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          arch: x86_64
+          target: default
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            ./gradlew --no-daemon connectedDebugAndroidTest || touch instrumented-failed
+            mkdir -p screenshots && adb pull /sdcard/Download/zikr/. screenshots/ || true
+            adb logcat -d -s ZIKR_TEST:I AndroidRuntime:E > screenshots/logcat.txt || true
+            test ! -f instrumented-failed
+
+      - name: Test summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          t = f = e = 0
+          for path in glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True):
+              r = ET.parse(path).getroot()
+              t += int(r.get("tests")); f += int(r.get("failures")); e += int(r.get("errors"))
+          print(f"### Android 10 instrumented tests\n{t} tests, {f} failures, {e} errors")
+          PY
+          tail -n 2 "$GITHUB_STEP_SUMMARY"
+          ls screenshots || true
+
+      - name: Attach screenshots to latest-dev pre-release
+        if: always() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ls screenshots/*.png >/dev/null 2>&1; then
+            for f in screenshots/*.png; do mv "$f" "screenshots/screenshot-$(basename "$f")"; done
+            gh release upload latest-dev screenshots/*.png --clobber
+          fi
+          if [ -s screenshots/logcat.txt ]; then
+            gh release upload latest-dev screenshots/logcat.txt --clobber
+          fi

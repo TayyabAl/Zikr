@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ذکر</string>
+    <string name="tagline">درودِ تنجینا</string>
+    <string name="stats">آپ کا ریکارڈ</string>
+    <string name="settings">تھیم اور مطالعہ</string>
+    <string name="reset_title">یہ نشست صفر کریں؟</string>
+    <string name="reset_body">نشست کی گنتی صفر ہو جائے گی۔ آج کا کل اور ریکارڈ محفوظ رہے گا۔</string>
+    <string name="reset">صفر کریں</string>
+    <string name="cancel">منسوخ</string>
+    <string name="undo">واپس</string>
+    <string name="focus">فوکس</string>
+    <string name="close">بند کریں</string>
+    <string name="this_sitting">یہ نشست</string>
+    <string name="today_of">آج %1$s / %2$s</string>
+    <string name="total_count">کل %1$s</string>
+    <string name="tap_to_count">گنتی کے لیے ٹیپ کریں</string>
+    <string name="tap_anywhere">گنتی کے لیے اسکرین پر کہیں بھی ٹیپ کریں</string>
+    <string name="theme">تھیم</string>
+    <string name="theme_emerald">زمرد شاہی</string>
+    <string name="theme_midnight">آدھی رات سنہری</string>
+    <string name="theme_sand">صحرائی ریت</string>
+    <string name="theme_pearl">موتی فیروزی</string>
+    <string name="arabic_script">عربی خط</string>
+    <string name="text_size">متن کا سائز</string>
+    <string name="translations">عربی کے ساتھ دکھائیں</string>
+    <string name="urdu">اردو ترجمہ</string>
+    <string name="english">انگریزی ترجمہ</string>
+    <string name="roman">رومن (تلفظ)</string>
+    <string name="daily_target">روزانہ ہدف</string>
+    <string name="custom_target">اپنا ہدف</string>
+    <string name="while_counting">گنتی کے دوران</string>
+    <string name="vibrate">ہر گنتی پر ہلکی وائبریشن</string>
+    <string name="keep_screen_on">اسکرین روشن رکھیں</string>
+    <string name="source_note">متن: مالک کا مطبوعہ درودِ تنجینا کتابچہ۔ بنیادی صیغہ انتخاب العوالی (الکزبری، م ۱۲۶۲ھ) میں لفظ بہ لفظ موجود ہے۔ یہ بعد کا صیغۂ درود ہے، حدیث کا متن نہیں۔ فونٹس: امیری قرآن، شہرزاد نیو، نوٹو نسخ، نوٹو نستعلیق اور مینروپ (SIL Open Font License)۔</string>
+    <string name="privacy">نہ انٹرنیٹ، نہ اکاؤنٹ، نہ اشتہار، نہ ٹریکنگ۔ آپ کی گنتی اسی فون پر رہتی ہے۔</string>
+    <string name="credit">Prepared by Tayyab Shoukat | Business Intelligence</string>
+    <string name="today">آج</string>
+    <string name="this_week">اس ہفتے</string>
+    <string name="streak">تسلسل</string>
+    <string name="total">کل</string>
+    <string name="days_n">%1$d دن</string>
+    <string name="last_7_days">پچھلے 7 دن</string>
+    <string name="best_day">بہترین دن: %2$s کو %1$s</string>
+</resources>

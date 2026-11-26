@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zikr</string>
+    <string name="tagline">Durood-e-Tanjeena</string>
+    <string name="stats">Your record</string>
+    <string name="settings">Theme &amp; reading</string>
+    <string name="reset_title">Reset this sitting?</string>
+    <string name="reset_body">The sitting count goes back to 0. Today\'s total and your history stay.</string>
+    <string name="reset">Reset</string>
+    <string name="cancel">Cancel</string>
+    <string name="undo">Undo</string>
+    <string name="focus">Focus</string>
+    <string name="close">Close</string>
+    <string name="this_sitting">This sitting</string>
+    <string name="today_of">Today %1$s / %2$s</string>
+    <string name="total_count">All time %1$s</string>
+    <string name="tap_to_count">Tap to count</string>
+    <string name="tap_anywhere">Tap anywhere on the screen to count</string>
+    <string name="theme">Theme</string>
+    <string name="theme_emerald">Emerald Royal</string>
+    <string name="theme_midnight">Midnight Gold</string>
+    <string name="theme_sand">Desert Sand</string>
+    <string name="theme_pearl">Pearl Teal</string>
+    <string name="arabic_script">Arabic script</string>
+    <string name="text_size">Text size</string>
+    <string name="translations">Show with the Arabic</string>
+    <string name="urdu">Urdu translation</string>
+    <string name="english">English translation</string>
+    <string name="roman">Roman (transliteration)</string>
+    <string name="daily_target">Daily target</string>
+    <string name="custom_target">Custom target</string>
+    <string name="while_counting">While counting</string>
+    <string name="vibrate">Vibrate on each count</string>
+    <string name="keep_screen_on">Keep the screen on</string>
+    <string name="source_note">Text: the owner\'s printed Durood-e-Tanjeena booklet. Its classical core is found word-for-word in Intikhab al-‘Awali (al-Kuzbari, d. 1262 AH). It is a later formula of salawat, not a hadith text. Fonts: Amiri Quran, Scheherazade New, Noto Naskh Arabic, Noto Nastaliq Urdu and Manrope (SIL Open Font License).</string>
+    <string name="privacy">No internet, no account, no ads, no tracking. Your counts stay on this phone.</string>
+    <string name="credit">Prepared by Tayyab Shoukat | Business Intelligence</string>
+    <string name="today">Today</string>
+    <string name="this_week">This week</string>
+    <string name="streak">Streak</string>
+    <string name="total">All time</string>
+    <string name="days_n">%1$d days</string>
+    <string name="last_7_days">Last 7 days</string>
+    <string name="best_day">Best day: %1$s on %2$s</string>
+</resources>

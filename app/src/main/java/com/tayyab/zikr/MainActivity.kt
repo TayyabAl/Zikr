@@ -1,0 +1,57 @@
+package com.tayyab.zikr
+
+import android.app.Application
+import android.graphics.Color as AndroidColor
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+class ZikrViewModel(app: Application) : AndroidViewModel(app) {
+    private val store = ZikrStore(app)
+    val state: StateFlow<ZikrState> = store.state.stateIn(viewModelScope, SharingStarted.Eagerly, ZikrState())
+
+    fun today(): Long = LocalDate.now().toEpochDay()
+    fun tap() = viewModelScope.launch { store.count(today(), +1) }
+    fun undo() = viewModelScope.launch { store.count(today(), -1) }
+    fun resetSession() = viewModelScope.launch { store.resetSession() }
+    fun update(block: (Settings) -> Settings) = viewModelScope.launch { store.update(block) }
+}
+
+class MainActivity : ComponentActivity() {
+    private val viewModel: ZikrViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen().setKeepOnScreenCondition { !viewModel.state.value.loaded }
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        setContent {
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            val dark = state.settings.theme.dark
+            LaunchedEffect(dark) {
+                val style = if (dark) {
+                    SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            ZikrTheme(state.settings.theme) {
+                ZikrApp(state, viewModel)
+            }
+        }
+    }
+}
