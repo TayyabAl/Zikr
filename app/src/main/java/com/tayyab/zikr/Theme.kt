@@ -75,9 +75,16 @@ private val typography = Typography().let { t ->
     )
 }
 
+/** The single Zikr look: light sky blue with gold. */
+val SkyGold = Palette(
+    dark = false, background = Color(0xFFEEF6FC), backgroundEnd = Color(0xFFD3E7F7), card = Color(0xFFFFFFFF),
+    chip = Color(0xFFE3F0FA), text = Color(0xFF0E2A47), muted = Color(0xFF52687F), accent = Color(0xFFB8862B),
+    accentSoft = Color(0xFFF1D58C), onAccent = Color(0xFF0E2A47), track = Color(0xFFD7E6F2),
+)
+
 @Composable
-fun ZikrTheme(theme: ZikrTheme, content: @Composable () -> Unit) {
-    val p = Palettes.of(theme)
+fun ZikrTheme(@Suppress("UNUSED_PARAMETER") theme: ZikrTheme, content: @Composable () -> Unit) {
+    val p = SkyGold
     val scheme = if (p.dark) {
         darkColorScheme(
             primary = p.accent, onPrimary = p.onAccent, secondary = p.accent, onSecondary = p.onAccent,

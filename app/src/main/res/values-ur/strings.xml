@@ -42,4 +42,13 @@
     <string name="days_n">%1$d دن</string>
     <string name="last_7_days">پچھلے 7 دن</string>
     <string name="best_day">بہترین دن: %2$s کو %1$s</string>
+    <string name="tab_zikr">ذکر</string>
+    <string name="tab_analysis">تجزیہ</string>
+    <string name="tab_settings">ترتیبات</string>
+    <string name="previous_month">پچھلا مہینہ</string>
+    <string name="next_month">اگلا مہینہ</string>
+    <string name="month_summary">اس مہینے: %2$d دنوں میں %1$s بار</string>
+    <string name="legend_target">روزانہ ہدف پورا</string>
+    <string name="about">معلومات</string>
+    <plurals name="days"><item quantity="one">%1$d دن</item><item quantity="other">%1$d دن</item></plurals>
 </resources>

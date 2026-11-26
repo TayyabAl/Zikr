@@ -5,8 +5,6 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
@@ -40,9 +38,9 @@ class ZikrSmokeTest {
     }
 
     @Test
-    fun count_undo_themes_focus_stats() {
+    fun count_undo_analysis_settings() {
         waitTag("tap")
-        shot("01-home")
+        shot("01-zikr")
         repeat(3) { rule.onNodeWithTag("tap").performClick() }
         rule.onNodeWithTag("undo").performClick()
         rule.waitUntil(5_000) {
@@ -51,38 +49,17 @@ class ZikrSmokeTest {
         rule.onNodeWithTag("session").assertTextEquals("2")
         shot("02-counted")
 
-        rule.onNodeWithTag("open_settings").performClick()
-        waitTag("theme_MIDNIGHT_GOLD")
-        shot("03-settings")
-        rule.onNodeWithTag("theme_MIDNIGHT_GOLD").performClick()
-        closeSheet()
-        shot("04-midnight-gold")
-        rule.onNodeWithTag("open_settings").performClick()
-        waitTag("theme_DESERT_SAND")
-        rule.onNodeWithTag("theme_DESERT_SAND").performClick()
-        closeSheet()
-        shot("05-desert-sand")
-        rule.onNodeWithTag("open_settings").performClick()
-        waitTag("theme_PEARL_TEAL")
-        rule.onNodeWithTag("theme_PEARL_TEAL").performClick()
-        closeSheet()
-        shot("06-pearl-teal")
-        rule.onNodeWithTag("open_settings").performClick()
-        waitTag("theme_EMERALD_ROYAL")
-        rule.onNodeWithTag("theme_EMERALD_ROYAL").performClick()
+        rule.onNodeWithTag("tab_analysis").performClick()
+        waitTag("analysis")
+        shot("03-analysis")
+
+        rule.onNodeWithTag("tab_settings").performClick()
+        waitTag("settings")
         rule.onNodeWithTag("font_SCHEHERAZADE").performClick()
-        closeSheet()
-        shot("07-scheherazade")
+        shot("04-settings")
 
-        rule.onNodeWithTag("focus").performClick()
-        waitTag("focus_screen")
-        repeat(5) { rule.onNodeWithTag("focus_screen").performClick() }
-        shot("08-focus")
-        androidx.test.espresso.Espresso.pressBack()
-        rule.waitForIdle()
-
-        rule.onNodeWithTag("open_stats").performClick()
-        waitTag("stats")
-        shot("09-stats")
+        rule.onNodeWithTag("tab_zikr").performClick()
+        waitTag("tap")
+        shot("05-zikr-scheherazade")
     }
 }
