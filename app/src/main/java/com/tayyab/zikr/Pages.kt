@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -84,8 +86,15 @@ private fun Stat(label: String, value: String, modifier: Modifier) {
 }
 
 @Composable
-fun AnalysisPage(state: ZikrState, today: Long) {
+fun AnalysisPage(all: ZikrState, today: Long) {
     val p = LocalPalette.current
+    // 0 = all azkar together, then one per zikr.
+    var filter by rememberSaveable { mutableStateOf(0) }
+    val state = if (filter == 0) {
+        Counts(days = all.allDays, total = all.counts.values.sumOf { it.total }, target = all.counts.values.sumOf { it.target })
+    } else {
+        all.of(ZikrItem.entries[filter - 1])
+    }
     val week = CountLog.lastDays(state.days, today)
     var month by rememberSaveable { mutableStateOf(YearMonth.from(LocalDate.ofEpochDay(today)).toString()) }
     val ym = YearMonth.parse(month)
@@ -99,6 +108,12 @@ fun AnalysisPage(state: ZikrState, today: Long) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         PageTitle(stringResource(R.string.tab_analysis))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = filter == 0, onClick = { filter = 0 }, label = { Text(stringResource(R.string.all_azkar)) })
+            ZikrItem.entries.forEach { z ->
+                FilterChip(selected = filter == z.ordinal + 1, onClick = { filter = z.ordinal + 1 }, label = { Text(zikrShortName(z)) })
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Stat(stringResource(R.string.today), fmt(state.today(today)), Modifier.weight(1f))
             Stat(stringResource(R.string.this_week), fmt(week.sumOf { it.second }), Modifier.weight(1f))
@@ -142,7 +157,7 @@ fun AnalysisPage(state: ZikrState, today: Long) {
                             val d = week7.getOrNull(i)
                             val n = d?.let { state.days[it.toEpochDay()] } ?: 0
                             val isToday = d?.toEpochDay() == today
-                            val metTarget = n >= state.settings.target
+                            val metTarget = n >= state.target
                             val bg = when {
                                 d == null -> Color.Transparent
                                 n == 0 -> p.chip
@@ -179,7 +194,7 @@ fun AnalysisPage(state: ZikrState, today: Long) {
 
         SectionLabel(stringResource(R.string.last_7_days))
         Card(Modifier.fillMaxWidth().height(180.dp)) {
-            val max = (week.maxOfOrNull { it.second } ?: 0).coerceAtLeast(state.settings.target).coerceAtLeast(1)
+            val max = (week.maxOfOrNull { it.second } ?: 0).coerceAtLeast(state.target).coerceAtLeast(1)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                 week.forEachIndexed { i, (day, n) ->
                     val grow = remember { Animatable(0f) }
@@ -218,7 +233,7 @@ private fun fontName(f: ArabicFont) = when (f) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsPage(s: Settings, onChange: ((Settings) -> Settings) -> Unit) {
+fun SettingsPage(s: Settings, state: ZikrState, onTarget: (ZikrItem, Int) -> Unit, onChange: ((Settings) -> Settings) -> Unit) {
     val p = LocalPalette.current
     Column(
         Modifier
@@ -240,7 +255,7 @@ fun SettingsPage(s: Settings, onChange: ((Settings) -> Settings) -> Unit) {
                 }
                 Text(
                     "اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ",
-                    style = TextStyle(fontFamily = arabicFamily(s.font), fontSize = 26.sp, lineHeight = 52.sp, textDirection = TextDirection.Rtl),
+                    style = TextStyle(fontFamily = arabicFamily(s.font), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 26.sp, lineHeight = 52.sp, textDirection = TextDirection.Rtl),
                     color = p.text,
                     textAlign = TextAlign.Right,
                     modifier = Modifier.fillMaxWidth(),
@@ -248,25 +263,29 @@ fun SettingsPage(s: Settings, onChange: ((Settings) -> Settings) -> Unit) {
             }
         }
         SectionLabel(stringResource(R.string.daily_target))
-        Card(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(11, 33, 100, 313, 1000).forEach { n ->
-                        FilterChip(selected = n == s.target, onClick = { onChange { it.copy(target = n) } }, label = { Text(fmt(n)) })
+        ZikrItem.entries.forEach { z ->
+            val target = state.of(z).target
+            Card(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(zikrShortName(z), style = MaterialTheme.typography.titleSmall, color = p.text)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(3, 7, 11, 33, 100, 313, 1000).forEach { n ->
+                            FilterChip(selected = n == target, onClick = { onTarget(z, n) }, label = { Text(fmt(n)) }, modifier = Modifier.testTag("target_${z.name}_$n"))
+                        }
                     }
+                    var custom by remember { mutableStateOf("") }
+                    OutlinedTextField(
+                        value = custom,
+                        onValueChange = { v ->
+                            custom = v.filter(Char::isDigit).take(6)
+                            custom.toIntOrNull()?.takeIf { it > 0 }?.let { n -> onTarget(z, n) }
+                        },
+                        label = { Text(stringResource(R.string.custom_target)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
-                var custom by remember { mutableStateOf("") }
-                OutlinedTextField(
-                    value = custom,
-                    onValueChange = { v ->
-                        custom = v.filter(Char::isDigit).take(6)
-                        custom.toIntOrNull()?.takeIf { it > 0 }?.let { n -> onChange { it.copy(target = n) } }
-                    },
-                    label = { Text(stringResource(R.string.custom_target)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
         }
         SectionLabel(stringResource(R.string.while_counting))
@@ -295,3 +314,129 @@ private fun SwitchRow(label: String, value: Boolean, onChange: (Boolean) -> Unit
         Switch(checked = value, onCheckedChange = onChange)
     }
 }
+
+@Composable
+fun zikrShortName(z: ZikrItem) = stringResource(if (z == ZikrItem.TANJEENA) R.string.short_tanjeena else R.string.short_hashr)
+
+/** Home: today at a glance, each zikr with its progress, and the week. */
+@Composable
+fun HomePage(state: ZikrState, today: Long, onOpen: (ZikrItem) -> Unit) {
+    val p = LocalPalette.current
+    val all = state.allDays
+    val todayAll = all[today] ?: 0
+    val targetAll = state.counts.values.sumOf { it.target }
+    val streak = CountLog.streak(all, today)
+    val date = LocalDate.ofEpochDay(today)
+    Column(
+        Modifier
+            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 16.dp)
+            .testTag("home"),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    date.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL)),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = p.muted,
+                )
+                Text(stringResource(R.string.greeting), style = MaterialTheme.typography.headlineSmall, color = p.text)
+            }
+            Text("ذِکر", style = TextStyle(fontFamily = arabicFamily(ArabicFont.AMIRI_QURAN), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 34.sp, color = p.accent))
+        }
+
+        // Hero: today's total across all azkar against the combined target.
+        val ring by androidx.compose.animation.core.animateFloatAsState(
+            (todayAll.toFloat() / targetAll.coerceAtLeast(1)).coerceAtMost(1f), tween(1_000), label = "ring",
+        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF1C5D99), Color(0xFF0E3A66))))
+                .border(1.dp, p.accentSoft.copy(alpha = 0.6f), RoundedCornerShape(28.dp))
+                .padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.today).uppercase(), style = MaterialTheme.typography.labelMedium, color = Color(0xFFBFD7EE), letterSpacing = 1.5.sp)
+                Text(fmt(todayAll), style = MaterialTheme.typography.displaySmall, color = Color.White)
+                Text(stringResource(R.string.of_target, fmt(targetAll)), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFBFD7EE))
+                Text(pluralStringResource(R.plurals.streak_days, streak, streak), style = MaterialTheme.typography.titleSmall, color = p.accentSoft)
+            }
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(110.dp)) {
+                androidx.compose.foundation.Canvas(Modifier.size(110.dp)) {
+                    val st = 10.dp.toPx()
+                    val box = androidx.compose.ui.geometry.Size(size.width - st, size.height - st)
+                    val tl = androidx.compose.ui.geometry.Offset(st / 2, st / 2)
+                    drawArc(Color.White.copy(alpha = 0.15f), 0f, 360f, false, topLeft = tl, size = box, style = androidx.compose.ui.graphics.drawscope.Stroke(st))
+                    drawArc(
+                        Brush.sweepGradient(listOf(p.accentSoft, p.accent, p.accentSoft)), -90f, 360f * ring, false, topLeft = tl, size = box,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(st, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                    )
+                }
+                Text("${(ring * 100).toInt()}%", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            }
+        }
+
+        ZikrItem.entries.forEach { z ->
+            val c = state.of(z)
+            val t = c.today(today)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(p.card)
+                    .border(1.dp, p.accent.copy(alpha = 0.3f), RoundedCornerShape(24.dp))
+                    .androidxClickable { onOpen(z) }
+                    .padding(16.dp)
+                    .testTag("home_${z.name}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        zikrTitleUr(z),
+                        style = TextStyle(fontFamily = Nastaliq, fontSize = 18.sp, lineHeight = 40.sp, textDirection = TextDirection.Rtl),
+                        color = p.accent,
+                    )
+                    Text(zikrTitleEn(z), style = MaterialTheme.typography.titleSmall, color = p.text)
+                    Text(stringResource(R.string.today_of, fmt(t), fmt(c.target)), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                    Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(p.track)) {
+                        Box(Modifier.fillMaxWidth((t.toFloat() / c.target.coerceAtLeast(1)).coerceIn(0.02f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Brush.horizontalGradient(listOf(p.accentSoft, p.accent))))
+                    }
+                }
+                Spacer(Modifier.size(14.dp))
+                Box(
+                    Modifier.size(52.dp).clip(RoundedCornerShape(26.dp)).background(Brush.radialGradient(listOf(p.accentSoft, p.accent))),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons24.Right, stringResource(R.string.open), tint = p.onAccent) }
+            }
+        }
+
+        SectionLabel(stringResource(R.string.last_7_days))
+        val week = CountLog.lastDays(all, today)
+        val max = (week.maxOfOrNull { it.second } ?: 0).coerceAtLeast(1)
+        Card(Modifier.fillMaxWidth().height(140.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                week.forEach { (day, n) ->
+                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = false)
+                                .fillMaxHeight((n.toFloat() / max).coerceAtLeast(0.03f) * 0.85f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (day == today) Brush.verticalGradient(listOf(p.accentSoft, p.accent)) else Brush.verticalGradient(listOf(Color(0xFF8DB8DE), Color(0xFF4F8CC2)))),
+                        )
+                        Text(LocalDate.ofEpochDay(day).dayOfWeek.getDisplayName(DayStyle.NARROW, Locale.getDefault()), style = MaterialTheme.typography.labelSmall, color = if (day == today) p.accent else p.muted)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun Modifier.androidxClickable(onClick: () -> Unit) = this.then(Modifier.clickable(onClick = onClick))

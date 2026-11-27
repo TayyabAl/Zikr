@@ -25,9 +25,10 @@ class ZikrViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<ZikrState> = store.state.stateIn(viewModelScope, SharingStarted.Eagerly, ZikrState())
 
     fun today(): Long = LocalDate.now().toEpochDay()
-    fun tap() = viewModelScope.launch { store.count(today(), +1) }
-    fun undo() = viewModelScope.launch { store.count(today(), -1) }
-    fun resetSession() = viewModelScope.launch { store.resetSession() }
+    fun tap(z: ZikrItem) = viewModelScope.launch { store.count(z, today(), +1) }
+    fun undo(z: ZikrItem) = viewModelScope.launch { store.count(z, today(), -1) }
+    fun resetSession(z: ZikrItem) = viewModelScope.launch { store.resetSession(z) }
+    fun setTarget(z: ZikrItem, n: Int) = viewModelScope.launch { store.setTarget(z, n) }
     fun update(block: (Settings) -> Settings) = viewModelScope.launch { store.update(block) }
 }
 

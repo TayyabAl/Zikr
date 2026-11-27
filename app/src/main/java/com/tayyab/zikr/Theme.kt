@@ -56,10 +56,15 @@ val Manrope = FontFamily(manrope(300), manrope(400), manrope(500), manrope(600),
 @OptIn(ExperimentalTextApi::class)
 val Nastaliq = FontFamily(Font(R.font.noto_nastaliq_urdu, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))))
 
+/** Each Arabic family has a bold face; the azkar are shown bold for easy reading. */
+@OptIn(ExperimentalTextApi::class)
 fun arabicFamily(f: ArabicFont): FontFamily = when (f) {
-    ArabicFont.AMIRI_QURAN -> FontFamily(Font(R.font.amiri_quran))
-    ArabicFont.SCHEHERAZADE -> FontFamily(Font(R.font.scheherazade_new))
-    ArabicFont.NASKH -> FontFamily(Font(R.font.noto_naskh_arabic))
+    ArabicFont.AMIRI_QURAN -> FontFamily(Font(R.font.amiri_quran, FontWeight.Normal), Font(R.font.amiri_bold, FontWeight.Bold))
+    ArabicFont.SCHEHERAZADE -> FontFamily(Font(R.font.scheherazade_new, FontWeight.Normal), Font(R.font.scheherazade_new_bold, FontWeight.Bold))
+    ArabicFont.NASKH -> FontFamily(
+        Font(R.font.noto_naskh_arabic, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+        Font(R.font.noto_naskh_arabic, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+    )
 }
 
 private val typography = Typography().let { t ->

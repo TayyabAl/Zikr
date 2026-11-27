@@ -38,7 +38,10 @@ class ZikrSmokeTest {
     }
 
     @Test
-    fun count_undo_analysis_settings() {
+    fun home_count_undo_hashr_analysis_settings() {
+        waitTag("home")
+        shot("00-home")
+        rule.onNodeWithTag("tab_zikr").performClick()
         waitTag("tap")
         shot("01-zikr")
         repeat(3) { rule.onNodeWithTag("tap").performClick() }
@@ -48,6 +51,15 @@ class ZikrSmokeTest {
         }
         rule.onNodeWithTag("session").assertTextEquals("2")
         shot("02-counted")
+
+        rule.onNodeWithTag("select_HASHR").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("tap").performClick()
+        shot("02b-hashr")
+
+        rule.onNodeWithTag("tab_home").performClick()
+        waitTag("home")
+        shot("02c-home-after")
 
         rule.onNodeWithTag("tab_analysis").performClick()
         waitTag("analysis")

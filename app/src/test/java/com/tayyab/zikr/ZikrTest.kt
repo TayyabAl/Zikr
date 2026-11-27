@@ -14,6 +14,21 @@ class ZikrTest {
     }
 
     @Test
+    fun hashrAyat_matchTheBundledQuranText() {
+        val joined = HashrAyat.V22 + HashrAyat.V23 + HashrAyat.V24
+        val sha = MessageDigest.getInstance("SHA-256").digest(joined.toByteArray()).joinToString("") { "%02x".format(it) }
+        assertEquals(HashrAyat.SHA256, sha)
+        assertTrue(HashrAyat.ARABIC.startsWith(HashrAyat.V22))
+        assertTrue(HashrAyat.ARABIC.contains(HashrAyat.V24))
+    }
+
+    @Test
+    fun allDays_addsEveryZikr() {
+        val st = ZikrState(counts = mapOf(ZikrItem.TANJEENA to Counts(days = mapOf(1L to 10)), ZikrItem.HASHR to Counts(days = mapOf(1L to 3, 2L to 1))))
+        assertEquals(mapOf(1L to 13, 2L to 1), st.allDays)
+    }
+
+    @Test
     fun countLog_roundTrips() {
         val days = mapOf(20000L to 33, 20001L to 100, 20002L to 0)
         assertEquals(mapOf(20000L to 33, 20001L to 100), CountLog.decode(CountLog.encode(days)))

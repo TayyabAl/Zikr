@@ -16,3 +16,22 @@ object Durood {
     const val SOURCE_EN = "Text: the owner's printed Durood-e-Tanjeena booklet. Classical core formula found word-for-word in Intikhab al-‘Awali (al-Kuzbari, d. 1262 AH). Traditionally transmitted from Shaykh Musa al-Darir; a later formula of salawat, not a hadith text."
     const val SOURCE_UR = "متن: مالک کی مطبوعہ کتابچہ سے۔ بنیادی صیغہ انتخاب العوالی (الکزبری، م ۱۲۶۲ھ) میں لفظ بہ لفظ موجود ہے۔ روایتاً شیخ موسیٰ الضریر سے منقول؛ یہ بعد کا صیغۂ درود ہے، حدیث کا متن نہیں۔"
 }
+
+/** Surah Al-Hashr 59:22–24, Tanzil "Quran Simple" text (the same bundled text as SPIRITUAL). */
+object HashrAyat {
+    const val TITLE_EN = "Surah Al-Hashr 22–24"
+    const val TITLE_UR = "سورۃ الحشر کی آخری آیات"
+    const val V22 = "هُوَ اللَّهُ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ ۖ عَالِمُ الْغَيْبِ وَالشَّهَادَةِ ۖ هُوَ الرَّحْمَٰنُ الرَّحِيمُ"
+    const val V23 = "هُوَ اللَّهُ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ الْمَلِكُ الْقُدُّوسُ السَّلَامُ الْمُؤْمِنُ الْمُهَيْمِنُ الْعَزِيزُ الْجَبَّارُ الْمُتَكَبِّرُ ۚ سُبْحَانَ اللَّهِ عَمَّا يُشْرِكُونَ"
+    const val V24 = "هُوَ اللَّهُ الْخَالِقُ الْبَارِئُ الْمُصَوِّرُ ۖ لَهُ الْأَسْمَاءُ الْحُسْنَىٰ ۚ يُسَبِّحُ لَهُ مَا فِي السَّمَاوَاتِ وَالْأَرْضِ ۖ وَهُوَ الْعَزِيزُ الْحَكِيمُ"
+    const val ARABIC = "هُوَ اللَّهُ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ ۖ عَالِمُ الْغَيْبِ وَالشَّهَادَةِ ۖ هُوَ الرَّحْمَٰنُ الرَّحِيمُ ﴿٢٢﴾ هُوَ اللَّهُ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ الْمَلِكُ الْقُدُّوسُ السَّلَامُ الْمُؤْمِنُ الْمُهَيْمِنُ الْعَزِيزُ الْجَبَّارُ الْمُتَكَبِّرُ ۚ سُبْحَانَ اللَّهِ عَمَّا يُشْرِكُونَ ﴿٢٣﴾ هُوَ اللَّهُ الْخَالِقُ الْبَارِئُ الْمُصَوِّرُ ۖ لَهُ الْأَسْمَاءُ الْحُسْنَىٰ ۚ يُسَبِّحُ لَهُ مَا فِي السَّمَاوَاتِ وَالْأَرْضِ ۖ وَهُوَ الْعَزِيزُ الْحَكِيمُ ﴿٢٤﴾"
+    /** SHA-256 of V22 + V23 + V24 joined, checked by a unit test. */
+    const val SHA256 = "0a6ffe193fb63fa5ad7d4c06d5e04981b6bdd02129d92b4da78ad4393d333536"
+    const val SOURCE = "Quran 59:22–24, Tanzil Quran Simple text via fawazahmed0/quran-api (edition ara-quransimple)."
+}
+
+/** The azkar in the app. The first keeps the original storage keys so earlier counts stay. */
+enum class ZikrItem(val key: String, val defaultTarget: Int) {
+    TANJEENA("", 100),
+    HASHR("hashr", 3),
+}

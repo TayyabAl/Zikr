@@ -69,6 +69,7 @@ fun fmt(n: Number): String = NumberFormat.getIntegerInstance().format(n)
 fun ZikrApp(state: ZikrState, vm: ZikrViewModel) {
     val p = LocalPalette.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var zikr by rememberSaveable { mutableIntStateOf(0) }
     val view = LocalView.current
     DisposableEffect(state.settings.keepScreenOn) {
         view.keepScreenOn = state.settings.keepScreenOn
@@ -83,9 +84,13 @@ fun ZikrApp(state: ZikrState, vm: ZikrViewModel) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) {
                 when (tab) {
-                    0 -> ZikrPage(state, vm)
-                    1 -> AnalysisPage(state, vm.today())
-                    else -> SettingsPage(state.settings) { f -> vm.update(f) }
+                    0 -> HomePage(state, vm.today()) { z ->
+                        zikr = z.ordinal
+                        tab = 1
+                    }
+                    1 -> ZikrPage(state, vm, ZikrItem.entries[zikr]) { zikr = it.ordinal }
+                    2 -> AnalysisPage(state, vm.today())
+                    else -> SettingsPage(state.settings, state, onTarget = { z, n -> vm.setTarget(z, n) }) { f -> vm.update(f) }
                 }
             }
             BottomBar(tab) { tab = it }
@@ -97,6 +102,7 @@ fun ZikrApp(state: ZikrState, vm: ZikrViewModel) {
 private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
     val p = LocalPalette.current
     val items = listOf(
+        Triple(R.string.tab_home, Icons24.Home, "tab_home"),
         Triple(R.string.tab_zikr, Icons24.Bead, "tab_zikr"),
         Triple(R.string.tab_analysis, Icons24.Stats, "tab_analysis"),
         Triple(R.string.tab_settings, Icons24.Gear, "tab_settings"),
@@ -135,19 +141,21 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
 
 /** The whole Durood on one page (the text size adapts to the screen) with a small counter. */
 @Composable
-private fun ZikrPage(state: ZikrState, vm: ZikrViewModel) {
+private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSelect: (ZikrItem) -> Unit) {
     val p = LocalPalette.current
     val s = state.settings
     val view = LocalView.current
-    val today = state.today(vm.today())
+    val counts = state.of(item)
+    val today = counts.today(vm.today())
+    val text = if (item == ZikrItem.TANJEENA) Durood.ARABIC else HashrAyat.ARABIC
     var sparks by remember { mutableIntStateOf(0) }
     val onTap: () -> Unit = {
         if (s.haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        if (CountLog.isMilestone(today, today + 1, s.target)) {
+        if (CountLog.isMilestone(today, today + 1, counts.target)) {
             sparks++
             if (s.haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         }
-        vm.tap()
+        vm.tap(item)
     }
     Column(
         Modifier
@@ -155,13 +163,7 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel) {
             .statusBarsPadding()
             .padding(horizontal = 14.dp),
     ) {
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("ZIKR", style = MaterialTheme.typography.titleMedium, color = p.text, letterSpacing = 4.sp, modifier = Modifier.weight(1f))
-            Text(
-                Durood.TITLE_UR,
-                style = TextStyle(fontFamily = Nastaliq, fontSize = 20.sp, lineHeight = 40.sp, color = p.accent, textDirection = TextDirection.Rtl),
-            )
-        }
+        ZikrSelector(item, onSelect)
         // The text card takes all free space; the font size is fitted so the full Durood shows.
         BoxWithConstraints(
             Modifier
@@ -178,33 +180,34 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel) {
             val family = arabicFamily(s.font)
             val widthPx = constraints.maxWidth
             val heightPx = constraints.maxHeight
-            val style = remember(widthPx, heightPx, s.font) {
+            val style = remember(widthPx, heightPx, s.font, text) {
                 fun styleOf(size: Float) = TextStyle(
                     fontFamily = family,
+                    fontWeight = FontWeight.Bold,
                     fontSize = size.sp,
                     lineHeight = (size * 1.85f).sp,
                     textDirection = TextDirection.Rtl,
                     textAlign = TextAlign.Justify,
                 )
                 var lo = 12f
-                var hi = 40f
+                var hi = 44f
                 repeat(12) {
                     val mid = (lo + hi) / 2
-                    val h = measurer.measure(Durood.ARABIC, styleOf(mid), constraints = Constraints(maxWidth = widthPx)).size.height
+                    val h = measurer.measure(text, styleOf(mid), constraints = Constraints(maxWidth = widthPx)).size.height
                     if (h <= heightPx) lo = mid else hi = mid
                 }
                 styleOf(lo)
             }
-            Text(Durood.ARABIC, style = style, color = p.text, modifier = Modifier.fillMaxWidth().testTag("durood_text"))
+            Text(text, style = style, color = p.text, modifier = Modifier.fillMaxWidth().testTag("zikr_text"))
         }
-        CounterRow(state, today, sparks, onTap, onUndo = { vm.undo() }, onReset = { vm.resetSession() })
+        CounterRow(counts, today, sparks, onTap, onUndo = { vm.undo(item) }, onReset = { vm.resetSession(item) })
     }
 }
 
 @Composable
-private fun CounterRow(state: ZikrState, today: Int, sparks: Int, onTap: () -> Unit, onUndo: () -> Unit, onReset: () -> Unit) {
+private fun CounterRow(state: Counts, today: Int, sparks: Int, onTap: () -> Unit, onUndo: () -> Unit, onReset: () -> Unit) {
     val p = LocalPalette.current
-    val target = state.settings.target
+    val target = state.target
     val progress by animateFloatAsState((today.toFloat() / target.coerceAtLeast(1)).coerceAtMost(1f), tween(500), label = "p")
     val pulse = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
@@ -270,6 +273,44 @@ private fun CounterRow(state: ZikrState, today: Int, sparks: Int, onTap: () -> U
         }
     }
 }
+
+@Composable
+private fun ZikrSelector(item: ZikrItem, onSelect: (ZikrItem) -> Unit) {
+    val p = LocalPalette.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 8.dp)
+            .clip(CircleShape)
+            .background(p.card)
+            .border(1.dp, p.accent.copy(alpha = 0.3f), CircleShape)
+            .padding(4.dp),
+    ) {
+        ZikrItem.entries.forEach { z ->
+            val on = z == item
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(CircleShape)
+                    .background(if (on) Brush.horizontalGradient(listOf(p.accentSoft, p.accent)) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
+                    .clickable { onSelect(z) }
+                    .padding(vertical = 2.dp)
+                    .testTag("select_${z.name}"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    zikrTitleUr(z),
+                    style = TextStyle(fontFamily = Nastaliq, fontSize = 15.sp, lineHeight = 34.sp, textDirection = TextDirection.Rtl),
+                    color = if (on) p.onAccent else p.muted,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+fun zikrTitleUr(z: ZikrItem) = if (z == ZikrItem.TANJEENA) Durood.TITLE_UR else HashrAyat.TITLE_UR
+fun zikrTitleEn(z: ZikrItem) = if (z == ZikrItem.TANJEENA) Durood.TITLE_EN else HashrAyat.TITLE_EN
 
 @Composable
 fun SectionLabel(text: String) {

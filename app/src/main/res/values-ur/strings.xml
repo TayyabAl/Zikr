@@ -51,4 +51,12 @@
     <string name="legend_target">روزانہ ہدف پورا</string>
     <string name="about">معلومات</string>
     <plurals name="days"><item quantity="one">%1$d دن</item><item quantity="other">%1$d دن</item></plurals>
+    <string name="tab_home">ہوم</string>
+    <string name="all_azkar">سب</string>
+    <string name="short_tanjeena">تنجینا</string>
+    <string name="short_hashr">الحشر ۲۲–۲۴</string>
+    <string name="greeting">السلام علیکم</string>
+    <string name="of_target">آج کا ہدف %1$s</string>
+    <string name="open">کھولیں</string>
+    <plurals name="streak_days"><item quantity="one">%1$d دن مسلسل</item><item quantity="other">%1$d دن مسلسل</item></plurals>
 </resources>

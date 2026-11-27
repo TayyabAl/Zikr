@@ -51,4 +51,12 @@
     <string name="legend_target">Daily target reached</string>
     <string name="about">About</string>
     <plurals name="days"><item quantity="one">%1$d day</item><item quantity="other">%1$d days</item></plurals>
+    <string name="tab_home">Home</string>
+    <string name="all_azkar">All</string>
+    <string name="short_tanjeena">Tanjeena</string>
+    <string name="short_hashr">Al-Hashr 22–24</string>
+    <string name="greeting">Assalamu Alaikum</string>
+    <string name="of_target">of %1$s today</string>
+    <string name="open">Open</string>
+    <plurals name="streak_days"><item quantity="one">%1$d-day streak</item><item quantity="other">%1$d-day streak</item></plurals>
 </resources>

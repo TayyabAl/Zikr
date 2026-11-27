@@ -22,21 +22,32 @@ data class Settings(
     val showUrdu: Boolean = true,
     val showEnglish: Boolean = false,
     val showRoman: Boolean = false,
-    val target: Int = 100,
     val haptics: Boolean = true,
     val keepScreenOn: Boolean = true,
 )
 
-data class ZikrState(
-    val loaded: Boolean = false,
-    val settings: Settings = Settings(),
+/** Counts for one zikr. */
+data class Counts(
     /** Count in the current sitting (reset by the user). */
     val session: Int = 0,
     /** Counts per day (epoch day → count). */
     val days: Map<Long, Int> = emptyMap(),
     val total: Long = 0,
+    val target: Int = 100,
 ) {
     fun today(day: Long) = days[day] ?: 0
+}
+
+data class ZikrState(
+    val loaded: Boolean = false,
+    val settings: Settings = Settings(),
+    val counts: Map<ZikrItem, Counts> = ZikrItem.entries.associateWith { Counts(target = it.defaultTarget) },
+) {
+    fun of(z: ZikrItem) = counts[z] ?: Counts(target = z.defaultTarget)
+
+    /** All azkar added together, per day. */
+    val allDays: Map<Long, Int>
+        get() = counts.values.flatMap { it.days.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.sum() }
 }
 
 /** Pure helpers, unit-tested. */
@@ -80,12 +91,13 @@ class ZikrStore(private val context: Context) {
         val urdu = booleanPreferencesKey("show_urdu")
         val english = booleanPreferencesKey("show_english")
         val roman = booleanPreferencesKey("show_roman")
-        val target = intPreferencesKey("target")
         val haptics = booleanPreferencesKey("haptics")
         val screen = booleanPreferencesKey("keep_screen_on")
-        val session = intPreferencesKey("session")
-        val days = stringPreferencesKey("days")
-        val total = longPreferencesKey("total")
+        private fun name(base: String, z: ZikrItem) = if (z.key.isEmpty()) base else "${base}_${z.key}"
+        fun session(z: ZikrItem) = intPreferencesKey(name("session", z))
+        fun days(z: ZikrItem) = stringPreferencesKey(name("days", z))
+        fun total(z: ZikrItem) = longPreferencesKey(name("total", z))
+        fun target(z: ZikrItem) = intPreferencesKey(name("target", z))
     }
 
     private inline fun <reified E : Enum<E>> enumOr(raw: String?, d: E): E =
@@ -102,31 +114,37 @@ class ZikrStore(private val context: Context) {
                 showUrdu = p[K.urdu] ?: d.showUrdu,
                 showEnglish = p[K.english] ?: d.showEnglish,
                 showRoman = p[K.roman] ?: d.showRoman,
-                target = p[K.target] ?: d.target,
                 haptics = p[K.haptics] ?: d.haptics,
                 keepScreenOn = p[K.screen] ?: d.keepScreenOn,
             ),
-            session = p[K.session] ?: 0,
-            days = CountLog.decode(p[K.days]),
-            total = p[K.total] ?: 0L,
+            counts = ZikrItem.entries.associateWith { z ->
+                Counts(
+                    session = p[K.session(z)] ?: 0,
+                    days = CountLog.decode(p[K.days(z)]),
+                    total = p[K.total(z)] ?: 0L,
+                    target = p[K.target(z)] ?: z.defaultTarget,
+                )
+            },
         )
     }
 
+    suspend fun setTarget(z: ZikrItem, target: Int) = context.store.edit { it[K.target(z)] = target.coerceIn(1, 100_000) }
+
     /** Adds [delta] (+1 or −1) to the sitting, today and the total; never below zero. */
-    suspend fun count(day: Long, delta: Int) {
+    suspend fun count(z: ZikrItem, day: Long, delta: Int) {
         context.store.edit { p ->
-            val session = p[K.session] ?: 0
-            val days = CountLog.decode(p[K.days]).toMutableMap()
+            val session = p[K.session(z)] ?: 0
+            val days = CountLog.decode(p[K.days(z)]).toMutableMap()
             val today = days[day] ?: 0
             if (delta < 0 && (session == 0 || today == 0)) return@edit
-            p[K.session] = session + delta
+            p[K.session(z)] = session + delta
             days[day] = today + delta
-            p[K.days] = CountLog.encode(days)
-            p[K.total] = ((p[K.total] ?: 0L) + delta).coerceAtLeast(0L)
+            p[K.days(z)] = CountLog.encode(days)
+            p[K.total(z)] = ((p[K.total(z)] ?: 0L) + delta).coerceAtLeast(0L)
         }
     }
 
-    suspend fun resetSession() = context.store.edit { it[K.session] = 0 }
+    suspend fun resetSession(z: ZikrItem) = context.store.edit { it[K.session(z)] = 0 }
 
     suspend fun update(block: (Settings) -> Settings) {
         context.store.edit { p ->
@@ -137,7 +155,6 @@ class ZikrStore(private val context: Context) {
                 showUrdu = p[K.urdu] ?: true,
                 showEnglish = p[K.english] ?: false,
                 showRoman = p[K.roman] ?: false,
-                target = p[K.target] ?: 100,
                 haptics = p[K.haptics] ?: true,
                 keepScreenOn = p[K.screen] ?: true,
             )
@@ -148,7 +165,6 @@ class ZikrStore(private val context: Context) {
             p[K.urdu] = s.showUrdu
             p[K.english] = s.showEnglish
             p[K.roman] = s.showRoman
-            p[K.target] = s.target.coerceIn(1, 100_000)
             p[K.haptics] = s.haptics
             p[K.screen] = s.keepScreenOn
         }
