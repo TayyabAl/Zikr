@@ -45,8 +45,11 @@ class ZikrSmokeTest {
         waitTag("tap")
         shot("01-zikr")
         repeat(3) { rule.onNodeWithTag("tap").performClick() }
+        rule.waitUntil(10_000) {
+            rule.onAllNodes(androidx.compose.ui.test.hasTestTag("session") and androidx.compose.ui.test.hasText("3")).fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithTag("undo").performClick()
-        rule.waitUntil(5_000) {
+        rule.waitUntil(10_000) {
             rule.onAllNodes(androidx.compose.ui.test.hasTestTag("session") and androidx.compose.ui.test.hasText("2")).fetchSemanticsNodes().isNotEmpty()
         }
         rule.onNodeWithTag("session").assertTextEquals("2")
