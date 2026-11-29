@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
@@ -72,6 +73,16 @@ class ZikrSmokeTest {
         shot("02e-duha-method")
         androidx.test.espresso.Espresso.pressBack()
         rule.waitForIdle()
+
+        rule.onNodeWithTag("selector").performScrollToNode(androidx.compose.ui.test.hasTestTag("select_YASEEN_MUBEEN"))
+        rule.onNodeWithTag("select_YASEEN_MUBEEN").performClick()
+        waitTag("long_reader")
+        shot("02f-yaseen-mubeen-1")
+        rule.onNodeWithTag("tap").performClick()
+        rule.waitUntil(10_000) {
+            rule.onAllNodes(androidx.compose.ui.test.hasTestTag("mubeen_status") and androidx.compose.ui.test.hasText("Pass 2", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        shot("02g-yaseen-mubeen-2")
 
         rule.onNodeWithTag("tab_home").performClick()
         waitTag("home")

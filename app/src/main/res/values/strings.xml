@@ -71,4 +71,9 @@
     <string name="duha_started">Day %1$d of 9 in this round</string>
     <string name="duha_not_started">Not started. Tap below after Fajr on day one.</string>
     <string name="duha_start_today">Start the 9 days from today</string>
+    <string name="mubeen_pass">Pass %1$d of 7 · read from the start to verse %2$d</string>
+    <string name="mubeen_finish">All 7 Mubeen done: finish the surah, then tap + once more</string>
+    <string name="mubeen_stop">مبین %1$d — یہاں رک کر دعا کریں، پھر + دبائیں</string>
+    <string name="mubeen_how_title">Ya-Sin 7 Mubeen</string>
+    <string name="mubeen_how_body">سورۃ یٰسین ۷ مبین کا وظیفہ (عام طور پر بتایا جانے والا طریقہ):\n• سورۃ یٰسین شروع کریں اور پہلے «مبین» (آیت ۱۲) پر رک کر اپنی دعا کریں۔\n• پھر شروع سے پڑھیں اور دوسرے مبین (آیت ۱۷) تک جائیں، دعا کریں۔\n• اسی طرح ہر بار شروع سے پڑھتے ہوئے آیت ۲۴، ۴۷، ۶۰، ۶۹ اور ۷۷ کے مبین پر دعا کریں۔\n• ساتویں مبین کے بعد سورت آخر تک مکمل کریں۔\n\nہر مبین پر دعا کے بعد + دبائیں: ایپ خود شروع پر لے جائے گی اور اگلا رکنے کا مقام نمایاں کرے گی۔ آخر میں سورت مکمل کر کے آخری بار + دبائیں۔\nعلماء کے مطابق یہ مباح عمل ہے، مگر حدیث میں منقول نہیں۔</string>
 </resources>

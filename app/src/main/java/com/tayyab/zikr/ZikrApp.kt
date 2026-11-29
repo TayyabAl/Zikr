@@ -182,6 +182,9 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
     ) {
         ZikrSelector(item, onSelect)
         ItemInfo(item, state, dayNo, today, duhaPos)
+        if (item.long) {
+            LongReader(item, counts, s.font, Modifier.weight(1f).fillMaxWidth())
+        } else {
         // The text card takes all free space; the font size is fitted so the full Durood shows.
         BoxWithConstraints(
             Modifier
@@ -217,6 +220,7 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
                 styleOf(lo)
             }
             Text(text, style = style, color = p.text, modifier = Modifier.fillMaxWidth().testTag("zikr_text"))
+        }
         }
         CounterRow(counts, today, sparks, onTap, onUndo = { vm.undo(item) }, onReset = { vm.resetSession(item) })
     }
@@ -299,7 +303,7 @@ private fun ZikrSelector(item: ZikrItem, onSelect: (ZikrItem) -> Unit) {
     LaunchedEffect(item) { listState.animateScrollToItem(item.ordinal) }
     androidx.compose.foundation.lazy.LazyRow(
         state = listState,
-        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp).testTag("selector"),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         reverseLayout = true,
     ) {
@@ -388,6 +392,19 @@ private fun ItemInfo(item: ZikrItem, state: ZikrState, dayNo: Long, today: Int, 
                 Text(stringResource(R.string.duha_how), color = p.accent, style = MaterialTheme.typography.labelLarge)
             }
         }
+    } else if (item == ZikrItem.YASEEN_MUBEEN) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                item.purposeUr,
+                style = TextStyle(fontFamily = Nastaliq, fontSize = 13.sp, lineHeight = 30.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Right),
+                color = p.muted,
+                maxLines = 2,
+                modifier = Modifier.weight(1f),
+            )
+            androidx.compose.material3.TextButton(onClick = { showHow = true }, modifier = Modifier.testTag("mubeen_how")) {
+                Text(stringResource(R.string.duha_how), color = p.accent, style = MaterialTheme.typography.labelLarge)
+            }
+        }
     } else if (item.purposeUr.isNotEmpty()) {
         Text(
             item.purposeUr,
@@ -400,16 +417,97 @@ private fun ItemInfo(item: ZikrItem, state: ZikrState, dayNo: Long, today: Int, 
     if (showHow) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { showHow = false },
-            title = { Text(stringResource(R.string.duha_how_title)) },
+            title = { Text(stringResource(if (item == ZikrItem.DUHA) R.string.duha_how_title else R.string.mubeen_how_title)) },
             text = {
                 Text(
-                    stringResource(R.string.duha_how_body),
+                    stringResource(if (item == ZikrItem.DUHA) R.string.duha_how_body else R.string.mubeen_how_body),
                     style = TextStyle(fontFamily = Nastaliq, fontSize = 15.sp, lineHeight = 36.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Right),
                     modifier = Modifier.fillMaxWidth(),
                 )
             },
             confirmButton = { androidx.compose.material3.TextButton(onClick = { showHow = false }) { Text(stringResource(R.string.ok)) } },
         )
+    }
+}
+
+/**
+ * Scrolling reader for long surahs. For Ya-Sin 7 Mubeen the stop point of the current pass is
+ * highlighted, verses after it are dimmed, and the list returns to the start after each tap.
+ */
+@Composable
+private fun LongReader(item: ZikrItem, counts: Counts, font: ArabicFont, modifier: Modifier) {
+    val p = LocalPalette.current
+    val verses = Azkar.verses(item)
+    val mubeen = item == ZikrItem.YASEEN_MUBEEN
+    val pass = counts.session.coerceIn(0, 7)
+    val stopVerse = if (mubeen && pass < 7) Surahs.MUBEEN_VERSES[pass] else null
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(counts.session) { if (mubeen) listState.animateScrollToItem(0) }
+    val digits = java.text.NumberFormat.getInstance(java.util.Locale.forLanguageTag("ar-EG"))
+    val family = arabicFamily(font)
+    Column(modifier) {
+        if (mubeen) {
+            Text(
+                if (stopVerse != null) stringResource(R.string.mubeen_pass, pass + 1, stopVerse) else stringResource(R.string.mubeen_finish),
+                style = MaterialTheme.typography.labelLarge,
+                color = p.accent,
+                modifier = Modifier.padding(bottom = 4.dp).testTag("mubeen_status"),
+            )
+        }
+        androidx.compose.foundation.lazy.LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(p.card)
+                .border(1.dp, p.accent.copy(alpha = 0.45f), RoundedCornerShape(26.dp))
+                .padding(horizontal = 16.dp)
+                .testTag("long_reader"),
+        ) {
+            items(verses.size) { i ->
+                val n = i + 1
+                val dim = stopVerse != null && n > stopVerse
+                val text = buildAnnotatedString {
+                    verses[i].split(' ').forEach { w ->
+                        val isMubeen = mubeen && n in Surahs.MUBEEN_VERSES && w.replace(Regex("[\\u064B-\\u065F\\u0670]"), "").contains("مبين")
+                        if (isMubeen) {
+                            withStyle(SpanStyle(color = Color(0xFF0E2A47), background = if (n == stopVerse) p.accentSoft else p.accentSoft.copy(alpha = 0.35f))) { append(w) }
+                        } else {
+                            append(w)
+                        }
+                        append(' ')
+                    }
+                    withStyle(SpanStyle(color = p.accent)) { append("\uFD3F" + digits.format(n.toLong()) + "\uFD3E") }
+                }
+                Text(
+                    text,
+                    style = TextStyle(
+                        fontFamily = family,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 24.sp,
+                        lineHeight = 46.sp,
+                        textDirection = TextDirection.Rtl,
+                        textAlign = TextAlign.Justify,
+                    ),
+                    color = p.text.copy(alpha = if (dim) 0.3f else 1f),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                )
+                if (n == stopVerse) {
+                    Text(
+                        stringResource(R.string.mubeen_stop, pass + 1),
+                        style = TextStyle(fontFamily = Nastaliq, fontSize = 14.sp, lineHeight = 32.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Center),
+                        color = Color(0xFF0E2A47),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(p.accentSoft)
+                            .padding(8.dp),
+                    )
+                }
+            }
+        }
     }
 }
 

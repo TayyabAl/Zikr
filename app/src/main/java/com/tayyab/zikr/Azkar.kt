@@ -43,6 +43,15 @@ enum class ZikrItem(
         "Traditional wazifa for employment, as given by the user",
         "Quran 93. The wazifa method is a traditional practice, not from hadith",
     ),
+    YASEEN_MUBEEN(
+        "yaseen_mubeen", 8, "یٰسین ۷ مبین (وظیفہ)", "Ya-Sin 7 Mubeen (wazifa)",
+        "حاجت کے لیے روایتی وظیفہ: ہر مبین پر رک کر دعا، پھر شروع سے",
+        "Traditional wazifa for a need: stop at each Mubeen, make dua, restart",
+        "Quran 36. Method: a widely taught practice, described by scholars as permissible but not recorded in hadith",
+    ),
+    YASEEN("yaseen", 1, "سورۃ یٰسین", "Surah Ya-Sin", "", "", "Quran 36"),
+    WAQIAH("waqiah", 1, "سورۃ الواقعہ", "Surah Al-Waqi‘ah", "", "", "Quran 56"),
+    MUZZAMMIL("muzzammil", 1, "سورۃ المزمل", "Surah Al-Muzzammil", "", "", "Quran 73"),
     HAMM(
         "hamm", 3, "فکر، غم اور قرض کی دعا", "Dua for worry, grief and debt",
         "فکر، غم، سستی، بزدلی، بخل، قرض کے بوجھ اور لوگوں کے دباؤ سے پناہ کے لیے",
@@ -73,6 +82,10 @@ enum class ZikrItem(
         "For protection from the harm of people and enemies",
         "Sahih Muslim 3005 and Sunan Abi Dawud 1537",
     ),
+    ;
+
+    /** Long surahs are read in a scrolling reader instead of on one fitted page. */
+    val long: Boolean get() = this == YASEEN || this == YASEEN_MUBEEN || this == WAQIAH || this == MUZZAMMIL
 }
 
 object Azkar {
@@ -95,6 +108,16 @@ object Azkar {
         ZikrItem.RIZQ -> RIZQ
         ZikrItem.FAQEER -> FAQEER
         ZikrItem.PROTECTION -> PROTECTION_1 + "\n" + PROTECTION_2
+        ZikrItem.YASEEN, ZikrItem.YASEEN_MUBEEN -> Surahs.YASEEN.joinToString(" ")
+        ZikrItem.WAQIAH -> Surahs.WAQIAH.joinToString(" ")
+        ZikrItem.MUZZAMMIL -> Surahs.MUZZAMMIL.joinToString(" ")
+    }
+
+    fun verses(z: ZikrItem): List<String> = when (z) {
+        ZikrItem.YASEEN, ZikrItem.YASEEN_MUBEEN -> Surahs.YASEEN
+        ZikrItem.WAQIAH -> Surahs.WAQIAH
+        ZikrItem.MUZZAMMIL -> Surahs.MUZZAMMIL
+        else -> emptyList()
     }
 }
 

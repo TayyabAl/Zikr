@@ -47,6 +47,25 @@ class ZikrTest {
         assertEquals(0, Wazifa.dayOf(0, 5))
     }
 
+    private fun sha(list: List<String>) = MessageDigest.getInstance("SHA-256").digest(list.joinToString("").toByteArray()).joinToString("") { "%02x".format(it) }
+
+    @Test
+    fun surahs_matchChecksumsAndCounts() {
+        assertEquals(Surahs.YASEEN_SHA256, sha(Surahs.YASEEN))
+        assertEquals(Surahs.WAQIAH_SHA256, sha(Surahs.WAQIAH))
+        assertEquals(Surahs.MUZZAMMIL_SHA256, sha(Surahs.MUZZAMMIL))
+        assertEquals(83, Surahs.YASEEN.size)
+        assertEquals(96, Surahs.WAQIAH.size)
+        assertEquals(20, Surahs.MUZZAMMIL.size)
+    }
+
+    @Test
+    fun yaseen_hasSevenMubeen_atTheListedVerses() {
+        val bare = Regex("[\u064B-\u065F\u0670]")
+        val found = Surahs.YASEEN.withIndex().filter { (_, v) -> bare.replace(v, "").contains("مبين") }.map { it.index + 1 }
+        assertEquals(Surahs.MUBEEN_VERSES, found)
+    }
+
     @Test
     fun duas_areNonEmptyArabic() {
         ZikrItem.entries.forEach { assertTrue(it.name, Azkar.arabic(it).isNotBlank()) }
