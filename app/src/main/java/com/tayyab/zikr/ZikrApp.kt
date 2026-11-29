@@ -49,6 +49,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -212,6 +214,7 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
             .padding(horizontal = 14.dp),
     ) {
         ZikrSelector(item, onSelect)
+        val tapNow = androidx.compose.runtime.rememberUpdatedState(onTap)
         // The manuscript page: gold double frame, an illuminated heading and the full text.
         val frame = RoundedCornerShape(10.dp)
         Column(
@@ -226,7 +229,8 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
                 .background(Brush.verticalGradient(listOf(Paper, PaperDeep)), RoundedCornerShape(6.dp))
                 .then(
                     if (item.long) Modifier
-                    else Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onTap() },
+                    // A plain tap gesture (not clickable) so the page's text keeps its own semantics.
+                    else Modifier.pointerInput(item) { detectTapGestures { tapNow.value() } },
                 )
                 .testTag("page"),
         ) {
