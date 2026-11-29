@@ -43,6 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -285,10 +287,10 @@ private fun LookCard(look: Look, selected: Boolean, onClick: () -> Unit) {
         ) {
             androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
                 drawRect(look.bg)
-                androidx.compose.ui.graphics.drawscope.clipRect(bottom = size.height * 0.38f) { tiles(18.dp.toPx(), look = look) }
+                clipRect(bottom = size.height * 0.38f) { tiles(18.dp.toPx(), look = look) }
                 val w = size.width
                 val h = size.height
-                androidx.compose.ui.graphics.drawscope.translate(left = w * 0.12f, top = h * 0.16f) {
+                translate(left = w * 0.12f, top = h * 0.16f) {
                     val mw = w * 0.76f
                     val mh = h * 0.58f
                     val arch = mihrab(mw, mh, 1.dp.toPx())

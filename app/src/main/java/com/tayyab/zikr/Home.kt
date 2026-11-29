@@ -221,7 +221,7 @@ private fun Mihrab(todayAll: Int, targetAll: Int, streak: Int, modifier: Modifie
             Text(
                 androidx.compose.ui.text.buildAnnotatedString {
                     append(fmt(todayAll))
-                    pushStyle(androidx.compose.ui.text.SpanStyle(fontSize = 20.sp, color = p.muted))
+                    pushStyle(androidx.compose.ui.text.SpanStyle(fontSize = 20.sp, color = Brand.look.muted))
                     append(" / " + fmt(targetAll))
                     pop()
                 },
