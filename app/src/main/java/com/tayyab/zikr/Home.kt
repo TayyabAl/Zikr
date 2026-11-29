@@ -218,10 +218,18 @@ private fun Mihrab(todayAll: Int, targetAll: Int, streak: Int, modifier: Modifie
         }
         Column(Modifier.align(Alignment.TopCenter).padding(top = 62.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.todays_zikr).uppercase(), style = MaterialTheme.typography.labelSmall, color = Gold, letterSpacing = 2.sp)
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(fmt(todayAll), style = TextStyle(fontFamily = arabicFamily(ArabicFont.AMIRI_QURAN), fontWeight = FontWeight.Bold, fontSize = 50.sp, lineHeight = 56.sp), color = Ink)
-                Text(" / " + fmt(targetAll), style = MaterialTheme.typography.titleMedium, color = Color(0xFF6A7F98), modifier = Modifier.padding(bottom = 10.dp))
-            }
+            Text(
+                androidx.compose.ui.text.buildAnnotatedString {
+                    append(fmt(todayAll))
+                    pushStyle(androidx.compose.ui.text.SpanStyle(fontSize = 20.sp, color = Color(0xFF6A7F98)))
+                    append(" / " + fmt(targetAll))
+                    pop()
+                },
+                style = TextStyle(fontFamily = arabicFamily(ArabicFont.AMIRI_QURAN), fontWeight = FontWeight.Bold, fontSize = 48.sp, lineHeight = 56.sp),
+                color = Ink,
+                maxLines = 1,
+                softWrap = false,
+            )
             Text("${(ring * 100).toInt()}%", style = MaterialTheme.typography.labelLarge, color = Gold)
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -56,11 +56,13 @@ class ZikrSmokeTest {
         rule.onNodeWithTag("session").assertTextEquals("2")
         shot("02-counted")
 
+        rule.onNodeWithTag("selector").performScrollToNode(androidx.compose.ui.test.hasTestTag("select_HASHR"))
         rule.onNodeWithTag("select_HASHR").performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("tap").performClick()
         shot("02b-hashr")
 
+        rule.onNodeWithTag("selector").performScrollToNode(androidx.compose.ui.test.hasTestTag("select_DUHA"))
         rule.onNodeWithTag("select_DUHA").performClick()
         waitTag("duha_position")
         repeat(10) { rule.onNodeWithTag("tap").performClick() }
