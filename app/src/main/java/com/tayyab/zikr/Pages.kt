@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -255,6 +256,90 @@ private fun fontName(f: ArabicFont) = when (f) {
     ArabicFont.NASKH -> "Noto Naskh"
 }
 
+fun lookName(id: LookId): String {
+    val ur = Locale.getDefault().language == "ur"
+    return when (id) {
+        LookId.SKY_GOLD -> if (ur) "آسمانی سنہری" else "Sky & Gold"
+        LookId.ISFAHAN -> if (ur) "اصفہان فیروزی" else "Isfahan"
+        LookId.PEARL_ROSE -> if (ur) "موتی گلابی" else "Pearl Rose"
+        LookId.MIDNIGHT -> if (ur) "آدھی رات سنہری" else "Midnight Gold"
+        LookId.EMERALD -> if (ur) "زمرد شاہی" else "Emerald Royal"
+        LookId.ONYX -> if (ur) "سیاہ سنہری" else "Onyx & Gold"
+    }
+}
+
+/** A small live preview of a look: tiles, a mihrab page and the gold nav. */
+@Composable
+private fun LookCard(look: Look, selected: Boolean, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Column(
+        Modifier.width(112.dp).clickable(onClick = onClick).testTag("look_${look.id.name}"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .width(112.dp)
+                .height(168.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .border(if (selected) 3.dp else 1.dp, if (selected) p.accent else p.muted.copy(alpha = 0.3f), RoundedCornerShape(20.dp)),
+        ) {
+            androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                drawRect(look.bg)
+                androidx.compose.ui.graphics.drawscope.clipRect(bottom = size.height * 0.38f) { tiles(18.dp.toPx(), look = look) }
+                val w = size.width
+                val h = size.height
+                androidx.compose.ui.graphics.drawscope.translate(left = w * 0.12f, top = h * 0.16f) {
+                    val mw = w * 0.76f
+                    val mh = h * 0.58f
+                    val arch = mihrab(mw, mh, 1.dp.toPx())
+                    drawPath(arch, look.paper)
+                    drawPath(arch, look.gold, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+                    for (k in 0 until 4) {
+                        val y = mh * 0.45f + k * 9.dp.toPx()
+                        val lw = if (k == 3) mw * 0.35f else mw * 0.62f
+                        drawRoundRect(look.ink.copy(alpha = 0.55f), topLeft = androidx.compose.ui.geometry.Offset((mw - lw) / 2, y), size = androidx.compose.ui.geometry.Size(lw, 3.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
+                    }
+                }
+                val nh = 16.dp.toPx()
+                drawRoundRect(look.deep, topLeft = androidx.compose.ui.geometry.Offset(w * 0.1f, h - nh - 8.dp.toPx()), size = androidx.compose.ui.geometry.Size(w * 0.8f, nh), cornerRadius = androidx.compose.ui.geometry.CornerRadius(nh / 2))
+                drawRoundRect(look.goldSoft, topLeft = androidx.compose.ui.geometry.Offset(w * 0.14f, h - nh - 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(w * 0.26f, nh - 6.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(nh / 2))
+            }
+            if (selected) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(androidx.compose.foundation.shape.CircleShape).background(p.accent),
+                    contentAlignment = Alignment.Center,
+                ) { Text("✓", style = MaterialTheme.typography.labelMedium, color = p.onAccent) }
+            }
+        }
+        Text(
+            lookName(look.id),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) p.accent else p.text,
+            maxLines = 1,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
+
+/** A big selectable option with a drawn symbol. */
+@Composable
+private fun ModeOption(label: String, selected: Boolean, tag: String, modifier: Modifier, symbol: androidx.compose.ui.graphics.drawscope.DrawScope.(Color) -> Unit, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Column(
+        modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (selected) Brush.verticalGradient(listOf(GoldSoft.copy(alpha = 0.45f), p.card)) else Brush.verticalGradient(listOf(p.card, p.card)))
+            .border(if (selected) 2.dp else 1.dp, if (selected) p.accent else p.muted.copy(alpha = 0.25f), RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp)
+            .testTag(tag),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.size(44.dp, 34.dp)) { symbol(if (selected) p.accent else p.muted) }
+        Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) p.text else p.muted, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsPage(
@@ -270,96 +355,211 @@ fun SettingsPage(
         Modifier
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
-            .padding(horizontal = 16.dp)
             .padding(bottom = 16.dp)
             .testTag("settings"),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PageTitle(stringResource(R.string.tab_settings))
-        SectionLabel(stringResource(R.string.arabic_script))
-        Card(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ArabicFont.entries.forEach { f ->
-                        FilterChip(selected = f == s.font, onClick = { onChange { it.copy(font = f) } }, label = { Text(fontName(f)) }, modifier = Modifier.testTag("font_${f.name}"))
-                    }
-                }
-                Text(
-                    "اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ",
-                    style = TextStyle(fontFamily = arabicFamily(s.font), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 26.sp, lineHeight = 52.sp, textDirection = TextDirection.Rtl),
-                    color = p.text,
-                    textAlign = TextAlign.Right,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+        Box(Modifier.padding(horizontal = 16.dp)) { PageTitle(stringResource(R.string.tab_settings)) }
+
+        // Look
+        Box(Modifier.padding(horizontal = 18.dp)) { Ornate(stringResource(R.string.section_look)) }
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.testTag("looks"),
+        ) {
+            items(Looks.all.size) { i ->
+                val l = Looks.all[i]
+                LookCard(l, l.id == s.look) { onChange { it.copy(look = l.id) } }
             }
         }
-        SectionLabel(stringResource(R.string.daily_target))
-        Card(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(ZikrItem.DUHA.titleEn, style = MaterialTheme.typography.titleSmall, color = p.text)
-                Text(stringResource(R.string.duha_round_label), style = MaterialTheme.typography.bodySmall, color = p.muted)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (1..3).forEach { r ->
-                        FilterChip(
-                            selected = r == state.duhaRound,
-                            onClick = { onDuha(r, state.duhaStart) },
-                            label = { Text(stringResource(R.string.duha_round_chip, r, Wazifa.repsFor(r))) },
-                            modifier = Modifier.testTag("duha_round_$r"),
-                        )
-                    }
-                }
-                val day = Wazifa.dayOf(state.duhaStart, today)
-                Text(
-                    if (day > 0) stringResource(R.string.duha_started, day) else stringResource(R.string.duha_not_started),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = p.accent,
-                )
-                androidx.compose.material3.Button(
-                    onClick = { onDuha(state.duhaRound, today) },
-                    modifier = Modifier.testTag("duha_start"),
-                ) { Text(stringResource(R.string.duha_start_today)) }
-            }
-        }
-        ZikrItem.entries.filter { it != ZikrItem.DUHA }.forEach { z ->
-            val target = state.of(z).target
+
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Reading
+            Ornate(stringResource(R.string.section_reading), Modifier.padding(horizontal = 2.dp))
             Card(Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(zikrShortName(z), style = MaterialTheme.typography.titleSmall, color = p.text)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.arabic_script).uppercase(), style = MaterialTheme.typography.labelSmall, color = p.muted, letterSpacing = 1.sp)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(3, 7, 11, 33, 100, 313, 1000).forEach { n ->
-                            FilterChip(selected = n == target, onClick = { onTarget(z, n) }, label = { Text(fmt(n)) }, modifier = Modifier.testTag("target_${z.name}_$n"))
+                        ArabicFont.entries.forEach { f ->
+                            FilterChip(selected = f == s.font, onClick = { onChange { it.copy(font = f) } }, label = { Text(fontName(f)) }, modifier = Modifier.testTag("font_${f.name}"))
                         }
                     }
-                    var custom by remember { mutableStateOf("") }
-                    OutlinedTextField(
-                        value = custom,
-                        onValueChange = { v ->
-                            custom = v.filter(Char::isDigit).take(6)
-                            custom.toIntOrNull()?.takeIf { it > 0 }?.let { n -> onTarget(z, n) }
-                        },
-                        label = { Text(stringResource(R.string.custom_target)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
+                    Text(
+                        "اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ",
+                        style = TextStyle(fontFamily = arabicFamily(s.font), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 26.sp, lineHeight = 52.sp, textDirection = TextDirection.Rtl),
+                        color = p.text,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(PaperDeep)
+                            .border(1.dp, FrameLine, RoundedCornerShape(14.dp))
+                            .padding(vertical = 6.dp),
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ModeOption(stringResource(R.string.mode_flip), s.readMode == ReadMode.FLIP, "mode_FLIP", Modifier.weight(1f), { c ->
+                            // An open book.
+                            val st = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx())
+                            val m = size.width / 2
+                            val path = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(m, size.height * 0.2f); quadraticTo(m * 0.5f, 0f, 0f, size.height * 0.15f); lineTo(0f, size.height); quadraticTo(m * 0.5f, size.height * 0.85f, m, size.height)
+                                quadraticTo(m * 1.5f, size.height * 0.85f, size.width, size.height); lineTo(size.width, size.height * 0.15f); quadraticTo(m * 1.5f, 0f, m, size.height * 0.2f); lineTo(m, size.height)
+                            }
+                            drawPath(path, c, style = st)
+                        }) { onChange { it.copy(readMode = ReadMode.FLIP) } }
+                        ModeOption(stringResource(R.string.mode_scroll), s.readMode == ReadMode.SCROLL, "mode_SCROLL", Modifier.weight(1f), { c ->
+                            for (k in 0 until 4) {
+                                val y = size.height * (0.15f + k * 0.23f)
+                                drawLine(c, androidx.compose.ui.geometry.Offset(size.width * 0.1f, y), androidx.compose.ui.geometry.Offset(size.width * (if (k == 3) 0.55f else 0.9f), y), 2.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                            }
+                        }) { onChange { it.copy(readMode = ReadMode.SCROLL) } }
+                    }
+                    Text(stringResource(R.string.mode_note), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                }
+            }
+
+            // While counting
+            Ornate(stringResource(R.string.while_counting), Modifier.padding(horizontal = 2.dp))
+            Card(Modifier.fillMaxWidth()) {
+                Column {
+                    SwitchRow(stringResource(R.string.vibrate), s.haptics) { v -> onChange { it.copy(haptics = v) } }
+                    SwitchRow(stringResource(R.string.keep_screen_on), s.keepScreenOn) { v -> onChange { it.copy(keepScreenOn = v) } }
+                }
+            }
+
+            // Daily targets: one compact list, a row opens to change it.
+            Ornate(stringResource(R.string.daily_target), Modifier.padding(horizontal = 2.dp))
+            Card(Modifier.fillMaxWidth()) {
+                var open by rememberSaveable { mutableStateOf(-1) }
+                Column {
+                    Text(stringResource(R.string.targets_note), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(bottom = 4.dp))
+                    ZikrItem.entries.filter { it != ZikrItem.DUHA }.forEachIndexed { i, z ->
+                        val target = state.of(z).target
+                        if (i > 0) androidx.compose.material3.HorizontalDivider(color = p.track)
+                        Row(
+                            Modifier.fillMaxWidth().clickable { open = if (open == z.ordinal) -1 else z.ordinal }.padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                fmt(target),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = p.onAccent,
+                                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Brush.horizontalGradient(listOf(GoldSoft, Gold))).padding(horizontal = 10.dp, vertical = 3.dp),
+                            )
+                            Text(
+                                z.titleUr,
+                                style = TextStyle(fontFamily = Nastaliq, fontSize = 14.sp, lineHeight = 32.sp, textDirection = TextDirection.Rtl),
+                                color = p.text,
+                                textAlign = TextAlign.Right,
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        androidx.compose.animation.AnimatedVisibility(open == z.ordinal) {
+                            Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf(3, 7, 11, 33, 100, 313, 1000).forEach { n ->
+                                        FilterChip(selected = n == target, onClick = { onTarget(z, n) }, label = { Text(fmt(n)) }, modifier = Modifier.testTag("target_${z.name}_$n"))
+                                    }
+                                }
+                                var custom by remember { mutableStateOf("") }
+                                OutlinedTextField(
+                                    value = custom,
+                                    onValueChange = { v ->
+                                        custom = v.filter(Char::isDigit).take(6)
+                                        custom.toIntOrNull()?.takeIf { it > 0 }?.let { n -> onTarget(z, n) }
+                                    },
+                                    label = { Text(stringResource(R.string.custom_target)) },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Wazaif guide: rounds, start day and the full methods live here, not on the reading page.
+            Ornate(stringResource(R.string.section_wazaif), Modifier.padding(horizontal = 2.dp))
+            Card(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(ZikrItem.DUHA.titleUr, style = TextStyle(fontFamily = Nastaliq, fontSize = 17.sp, lineHeight = 38.sp, textDirection = TextDirection.Rtl), color = p.text, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
+                    Text(stringResource(R.string.duha_round_label), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        (1..3).forEach { r ->
+                            FilterChip(
+                                selected = r == state.duhaRound,
+                                onClick = { onDuha(r, state.duhaStart) },
+                                label = { Text(stringResource(R.string.duha_round_chip, r, Wazifa.repsFor(r))) },
+                                modifier = Modifier.testTag("duha_round_$r"),
+                            )
+                        }
+                    }
+                    val day = Wazifa.dayOf(state.duhaStart, today)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (day > 0) stringResource(R.string.duha_started, day) else stringResource(R.string.duha_not_started),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = p.accent,
+                            modifier = Modifier.weight(1f),
+                        )
+                        androidx.compose.material3.Button(
+                            onClick = { onDuha(state.duhaRound, today) },
+                            modifier = Modifier.testTag("duha_start"),
+                        ) { Text(stringResource(R.string.duha_start_today)) }
+                    }
+                    Method(stringResource(R.string.duha_how_body), "guide_duha")
+                }
+            }
+            Card(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(ZikrItem.YASEEN_MUBEEN.titleUr, style = TextStyle(fontFamily = Nastaliq, fontSize = 17.sp, lineHeight = 38.sp, textDirection = TextDirection.Rtl), color = p.text, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
+                    Text(ZikrItem.YASEEN_MUBEEN.purposeUr, style = TextStyle(fontFamily = Nastaliq, fontSize = 13.sp, lineHeight = 30.sp, textDirection = TextDirection.Rtl), color = p.muted, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
+                    Method(stringResource(R.string.mubeen_how_body), "guide_mubeen")
+                }
+            }
+
+            Ornate(stringResource(R.string.about), Modifier.padding(horizontal = 2.dp))
+            Card(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.source_note), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                    Text(stringResource(R.string.privacy), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                    Spacer(Modifier.height(4.dp))
+                    Text(stringResource(R.string.credit), style = MaterialTheme.typography.labelLarge, color = p.accent, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 }
             }
         }
-        SectionLabel(stringResource(R.string.while_counting))
-        Card(Modifier.fillMaxWidth()) {
-            Column {
-                SwitchRow(stringResource(R.string.vibrate), s.haptics) { v -> onChange { it.copy(haptics = v) } }
-                SwitchRow(stringResource(R.string.keep_screen_on), s.keepScreenOn) { v -> onChange { it.copy(keepScreenOn = v) } }
-            }
+    }
+}
+
+/** "Method" row that opens to show the full method text. */
+@Composable
+private fun Method(body: String, tag: String) {
+    val p = LocalPalette.current
+    var open by rememberSaveable(tag) { mutableStateOf(false) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(PaperDeep)
+            .border(1.dp, FrameLine, RoundedCornerShape(14.dp))
+            .clickable { open = !open }
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag(tag),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.method), style = MaterialTheme.typography.labelLarge, color = p.accent, modifier = Modifier.weight(1f))
+            Text(if (open) "−" else "+", style = MaterialTheme.typography.titleMedium, color = p.accent)
         }
-        SectionLabel(stringResource(R.string.about))
-        Card(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.source_note), style = MaterialTheme.typography.bodySmall, color = p.muted)
-                Text(stringResource(R.string.privacy), style = MaterialTheme.typography.bodySmall, color = p.muted)
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.credit), style = MaterialTheme.typography.labelLarge, color = p.accent, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            }
+        androidx.compose.animation.AnimatedVisibility(open) {
+            Text(
+                body,
+                style = TextStyle(fontFamily = Nastaliq, fontSize = 14.sp, lineHeight = 34.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Right),
+                color = p.text,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            )
         }
     }
 }

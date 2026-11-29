@@ -12,6 +12,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -130,7 +132,7 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
                 .fillMaxWidth()
                 .height(62.dp)
                 .clip(RoundedCornerShape(31.dp))
-                .background(Ink)
+                .background(Deep)
                 .border(1.dp, Gold.copy(alpha = 0.55f), RoundedCornerShape(31.dp))
                 .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -143,17 +145,17 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
                         .weight(if (on) 1.6f else 1f)
                         .height(50.dp)
                         .clip(RoundedCornerShape(25.dp))
-                        .background(if (on) Brush.horizontalGradient(listOf(GoldSoft, Color(0xFFE6C474))) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
+                        .background(if (on) Brush.horizontalGradient(listOf(GoldSoft, Gold.copy(alpha = 0.85f))) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
                         .clickable { onSelect(i) }
                         .semantics { contentDescription = name }
                         .testTag(tag),
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(icon, null, tint = if (on) Ink else Color(0xFFBFD2E8), modifier = Modifier.size(22.dp))
+                        Icon(icon, null, tint = if (on) OnGold else OnDeep, modifier = Modifier.size(22.dp))
                         if (on) {
                             Spacer(Modifier.width(6.dp))
-                            Text(name, style = MaterialTheme.typography.labelLarge, color = Ink, maxLines = 1, softWrap = false)
+                            Text(name, style = MaterialTheme.typography.labelLarge, color = OnGold, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -225,7 +227,7 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
                 .background(Paper)
                 .border(2.dp, Gold, frame)
                 .padding(5.dp)
-                .border(1.dp, Color(0xFFD9C694), RoundedCornerShape(6.dp))
+                .border(1.dp, FrameLine, RoundedCornerShape(6.dp))
                 .background(Brush.verticalGradient(listOf(Paper, PaperDeep)), RoundedCornerShape(6.dp))
                 .then(
                     if (item.long) Modifier
@@ -234,10 +236,10 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
                 )
                 .testTag("page"),
         ) {
-            Unwan(item, counts.target)
+            Unwan(item)
             Box(Modifier.padding(horizontal = 12.dp)) { ItemInfo(item, state, dayNo, today, duhaPos) }
             if (item.long) {
-                LongReader(item, counts, s.font, Modifier.weight(1f).fillMaxWidth())
+                LongReader(item, counts, s.font, s.readMode, Modifier.weight(1f).fillMaxWidth())
             } else {
                 BoxWithConstraints(
                     Modifier
@@ -270,7 +272,7 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
                     Text(text, style = style, color = Ink, modifier = Modifier.fillMaxWidth().align(Alignment.Center).testTag("zikr_text"))
                 }
             }
-            GoldDivider(Modifier.fillMaxWidth().height(12.dp).padding(bottom = 2.dp))
+            if (!item.long) GoldDivider(Modifier.fillMaxWidth().height(12.dp).padding(bottom = 2.dp))
             Spacer(Modifier.height(6.dp))
         }
         CounterRow(counts, today, sparks, onTap, onUndo = { vm.undo(item) }, onReset = { vm.resetSession(item) })
@@ -286,7 +288,7 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
             Column(
                 Modifier
                     .clip(RoundedCornerShape(28.dp))
-                    .background(Brush.verticalGradient(listOf(TileBlue, Ink)))
+                    .background(Brush.verticalGradient(listOf(Deep2, Deep)))
                     .border(1.5.dp, p.accentSoft, RoundedCornerShape(28.dp))
                     .padding(horizontal = 28.dp, vertical = 20.dp)
                     .testTag("celebrate"),
@@ -294,7 +296,7 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
             ) {
                 Text("ماشاءاللہ", style = TextStyle(fontFamily = Nastaliq, fontSize = 30.sp, lineHeight = 64.sp, color = p.accentSoft))
                 Text(stringResource(R.string.target_done), style = MaterialTheme.typography.titleMedium, color = Color.White)
-                Text(item.titleUr, style = TextStyle(fontFamily = Nastaliq, fontSize = 15.sp, lineHeight = 34.sp, color = Color(0xFFBFD7EE)))
+                Text(item.titleUr, style = TextStyle(fontFamily = Nastaliq, fontSize = 15.sp, lineHeight = 34.sp, color = OnDeep))
             }
         }
     }
@@ -308,14 +310,14 @@ private fun CounterRow(state: Counts, today: Int, sparks: Int, onTap: () -> Unit
     val pulse = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     val tapLabel = stringResource(R.string.tap_to_count)
-    val light = Color(0xFFBFD2E8)
+    val light = OnDeep
     val enabledTint = if (state.session > 0) light else light.copy(alpha = 0.3f)
     Row(
         Modifier
             .fillMaxWidth()
             .padding(top = 10.dp, bottom = 2.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFF173A63), Ink)))
+            .background(Brush.verticalGradient(listOf(Deep2, Deep)))
             .border(1.dp, Gold.copy(alpha = 0.55f), RoundedCornerShape(24.dp))
             .padding(start = 2.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -374,7 +376,7 @@ private fun CounterRow(state: Counts, today: Int, sparks: Int, onTap: () -> Unit
                         scaleY = pulse.value
                     }
                     .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(Color(0xFFFFF3CF), Color(0xFFE2B85A), Gold)))
+                    .background(Brush.radialGradient(listOf(Color(0xFFFFF3CF), GoldSoft, Gold)))
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         onTap()
                         scope.launch {
@@ -388,18 +390,24 @@ private fun CounterRow(state: Counts, today: Int, sparks: Int, onTap: () -> Unit
             ) {
                 Canvas(Modifier.fillMaxSize().padding(4.dp)) {
                     val st = 3.5.dp.toPx()
-                    drawArc(Ink.copy(alpha = 0.15f), 0f, 360f, false, style = Stroke(st))
-                    drawArc(Ink, -90f, 360f * progress, false, style = Stroke(st, cap = StrokeCap.Round))
+                    drawArc(OnGold.copy(alpha = 0.15f), 0f, 360f, false, style = Stroke(st))
+                    drawArc(OnGold, -90f, 360f * progress, false, style = Stroke(st, cap = StrokeCap.Round))
                 }
-                Text("+", fontSize = 30.sp, fontWeight = FontWeight.Light, color = Ink)
+                Text("+", fontSize = 30.sp, fontWeight = FontWeight.Light, color = OnGold)
             }
         }
     }
 }
 
-/** Illuminated heading: a sky-blue band with gold stars and a paper cartouche holding the title. */
+/** Illuminated heading: a tiled band with gold stars, a paper cartouche with the title and an info button. */
 @Composable
-private fun Unwan(item: ZikrItem, target: Int) {
+private fun Unwan(item: ZikrItem) {
+    var show by remember(item) { mutableStateOf(false) }
+    val tag = when (item) {
+        ZikrItem.DUHA -> "duha_how"
+        ZikrItem.YASEEN_MUBEEN -> "mubeen_how"
+        else -> "info"
+    }
     Box(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 6.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.matchParentSize()) {
             val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
@@ -407,12 +415,12 @@ private fun Unwan(item: ZikrItem, target: Int) {
             val cell = 15.dp.toPx()
             var x = cell / 2
             while (x < size.width) {
-                drawPath(star4(androidx.compose.ui.geometry.Offset(x, size.height * 0.28f), cell * 0.32f), Gold.copy(alpha = 0.45f))
-                drawPath(star4(androidx.compose.ui.geometry.Offset(x + cell / 2, size.height * 0.72f), cell * 0.32f), Gold.copy(alpha = 0.45f))
+                drawPath(star4(androidx.compose.ui.geometry.Offset(x, size.height * 0.28f), cell * 0.32f), Gold.copy(alpha = 0.5f))
+                drawPath(star4(androidx.compose.ui.geometry.Offset(x + cell / 2, size.height * 0.72f), cell * 0.32f), Gold.copy(alpha = 0.5f))
                 x += cell
             }
             drawRoundRect(Gold, cornerRadius = r, style = Stroke(1.4.dp.toPx()))
-            val cw = size.width * 0.66f
+            val cw = size.width * 0.62f
             val ch = size.height - 10.dp.toPx()
             val tl = androidx.compose.ui.geometry.Offset((size.width - cw) / 2, 5.dp.toPx())
             drawRoundRect(Paper, topLeft = tl, size = androidx.compose.ui.geometry.Size(cw, ch), cornerRadius = androidx.compose.ui.geometry.CornerRadius(ch / 2))
@@ -420,14 +428,65 @@ private fun Unwan(item: ZikrItem, target: Int) {
         }
         Text(
             item.titleUr,
-            style = TextStyle(fontFamily = arabicFamily(ArabicFont.NASKH), fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 22.sp, textDirection = TextDirection.Rtl),
+            style = TextStyle(fontFamily = arabicFamily(ArabicFont.NASKH), fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 22.sp, textDirection = TextDirection.Rtl),
             color = Ink,
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(0.6f),
+            modifier = Modifier.fillMaxWidth(0.56f),
             textAlign = TextAlign.Center,
         )
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = 5.dp)
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(Brush.radialGradient(listOf(GoldSoft, Gold)))
+                .clickable { show = true }
+                .semantics { contentDescription = "Info" }
+                .testTag(tag),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("i", style = TextStyle(fontFamily = arabicFamily(ArabicFont.AMIRI_QURAN), fontWeight = FontWeight.Bold, fontSize = 18.sp), color = OnGold)
+        }
     }
+    if (show) InfoDialog(item) { show = false }
+}
+
+/** Purpose, source and (for the two wazaif) the full method, shown only when asked for. */
+@Composable
+private fun InfoDialog(item: ZikrItem, onClose: () -> Unit) {
+    val body = when (item) {
+        ZikrItem.DUHA -> stringResource(R.string.duha_how_body)
+        ZikrItem.YASEEN_MUBEEN -> stringResource(R.string.mubeen_how_body)
+        else -> listOf(item.purposeUr, item.source).filter { it.isNotBlank() }.joinToString("\n\n")
+    }
+    val title = when (item) {
+        ZikrItem.DUHA -> stringResource(R.string.duha_how_title)
+        ZikrItem.YASEEN_MUBEEN -> stringResource(R.string.mubeen_how_title)
+        else -> item.titleUr
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onClose,
+        containerColor = Paper,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Canvas(Modifier.size(22.dp)) { drawPath(khatam(center, size.minDimension / 2), Gold) }
+                Spacer(Modifier.height(6.dp))
+                Text(title, style = TextStyle(fontFamily = Nastaliq, fontSize = 18.sp, lineHeight = 40.sp, textDirection = TextDirection.Rtl), color = Ink, textAlign = TextAlign.Center)
+            }
+        },
+        text = {
+            Text(
+                body,
+                style = TextStyle(fontFamily = Nastaliq, fontSize = 15.sp, lineHeight = 36.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Right),
+                color = Ink,
+                modifier = Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()),
+            )
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onClose) { Text(stringResource(R.string.ok), color = Gold) } },
+    )
 }
 
 @Composable
@@ -447,7 +506,7 @@ private fun ZikrSelector(item: ZikrItem, onSelect: (ZikrItem) -> Unit) {
             Box(
                 Modifier
                     .clip(CircleShape)
-                    .background(if (on) Ink else p.card)
+                    .background(if (on) Deep else p.card)
                     .border(1.dp, Gold.copy(alpha = if (on) 0.9f else 0.45f), CircleShape)
                     .clickable { onSelect(z) }
                     .padding(horizontal = 14.dp)
@@ -483,7 +542,7 @@ fun duhaText(round: Int, currentKaaf: Int, done: Boolean, accent: Color, soft: C
                     val now = !done && kaaf == currentKaaf
                     withStyle(
                         SpanStyle(
-                            color = if (now) Color(0xFF0E2A47) else accent,
+                            color = if (now) OnGold else accent,
                             background = if (now) soft else Color.Transparent,
                             fontSize = 0.62.em,
                             fontWeight = FontWeight.Bold,
@@ -497,145 +556,215 @@ fun duhaText(round: Int, currentKaaf: Int, done: Boolean, accent: Color, soft: C
     }
 }
 
+/** One compact status line (only the Ad-Duha wazifa needs one on the page). */
 @Composable
 private fun ItemInfo(item: ZikrItem, state: ZikrState, dayNo: Long, today: Int, pos: Pair<Int, Int>) {
     val p = LocalPalette.current
-    var showHow by remember { mutableStateOf(false) }
-    if (item == ZikrItem.DUHA) {
-        val day = Wazifa.dayOf(state.duhaStart, dayNo)
-        val reps = Wazifa.repsFor(state.duhaRound)
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.duha_round_day, state.duhaRound, reps, if (day > 0) "$day/9" else "—"),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = p.text,
-                )
-                Text(
-                    if (today >= Wazifa.dailyTarget(state.duhaRound)) stringResource(R.string.duha_done_today)
-                    else stringResource(R.string.duha_position, pos.first, pos.second, reps),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = p.accent,
-                    modifier = Modifier.testTag("duha_position"),
-                )
-            }
-            androidx.compose.material3.TextButton(onClick = { showHow = true }, modifier = Modifier.testTag("duha_how")) {
-                Text(stringResource(R.string.duha_how), color = p.accent, style = MaterialTheme.typography.labelLarge)
-            }
-        }
-    } else if (item == ZikrItem.YASEEN_MUBEEN) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                item.purposeUr,
-                style = TextStyle(fontFamily = Nastaliq, fontSize = 13.sp, lineHeight = 30.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Right),
-                color = p.muted,
-                maxLines = 2,
-                modifier = Modifier.weight(1f),
-            )
-            androidx.compose.material3.TextButton(onClick = { showHow = true }, modifier = Modifier.testTag("mubeen_how")) {
-                Text(stringResource(R.string.duha_how), color = p.accent, style = MaterialTheme.typography.labelLarge)
-            }
-        }
-    } else if (item.purposeUr.isNotEmpty()) {
+    if (item != ZikrItem.DUHA) return
+    val day = Wazifa.dayOf(state.duhaStart, dayNo)
+    val reps = Wazifa.repsFor(state.duhaRound)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 4.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(GoldSoft.copy(alpha = 0.28f))
+            .border(0.8.dp, Gold.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
-            item.purposeUr,
-            style = TextStyle(fontFamily = Nastaliq, fontSize = 13.sp, lineHeight = 30.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Right),
+            stringResource(R.string.duha_round_day, state.duhaRound, reps, if (day > 0) "$day/9" else "—"),
+            style = MaterialTheme.typography.labelSmall,
             color = p.muted,
-            maxLines = 2,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
         )
-    }
-    if (showHow) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showHow = false },
-            title = { Text(stringResource(if (item == ZikrItem.DUHA) R.string.duha_how_title else R.string.mubeen_how_title)) },
-            text = {
-                Text(
-                    stringResource(if (item == ZikrItem.DUHA) R.string.duha_how_body else R.string.mubeen_how_body),
-                    style = TextStyle(fontFamily = Nastaliq, fontSize = 15.sp, lineHeight = 36.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Right),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { showHow = false }) { Text(stringResource(R.string.ok)) } },
+        Text(
+            if (today >= Wazifa.dailyTarget(state.duhaRound)) stringResource(R.string.duha_done_today)
+            else stringResource(R.string.duha_position, pos.first, pos.second, reps),
+            style = MaterialTheme.typography.labelMedium,
+            color = Ink,
+            maxLines = 1,
+            modifier = Modifier.testTag("duha_position"),
         )
     }
 }
 
+private fun verseText(
+    verse: String, n: Int, mubeen: Boolean, stopVerse: Int?, accent: Color, soft: Color,
+    digits: java.text.NumberFormat,
+): AnnotatedString = buildAnnotatedString {
+    verse.split(' ').forEach { w ->
+        val isMubeen = mubeen && n in Surahs.MUBEEN_VERSES && w.replace(Regex("[\\u064B-\\u065F\\u0670]"), "").contains("مبين")
+        if (isMubeen) {
+            withStyle(SpanStyle(color = OnGold, background = if (n == stopVerse) soft else soft.copy(alpha = 0.35f))) { append(w) }
+        } else {
+            append(w)
+        }
+        append(' ')
+    }
+    withStyle(SpanStyle(color = accent)) { append("\uFD3F" + digits.format(n.toLong()) + "\uFD3E") }
+}
+
 /**
- * Scrolling reader for long surahs. For Ya-Sin 7 Mubeen the stop point of the current pass is
- * highlighted, verses after it are dimmed, and the list returns to the start after each tap.
+ * Long surahs: page by page like a book (Flip) or one scroll. For Ya-Sin 7 Mubeen the stop verse of the
+ * current pass is lit, later verses are dimmed, and the reader goes back to the start after each tap.
  */
 @Composable
-private fun LongReader(item: ZikrItem, counts: Counts, font: ArabicFont, modifier: Modifier) {
+private fun LongReader(item: ZikrItem, counts: Counts, font: ArabicFont, mode: ReadMode, modifier: Modifier) {
     val p = LocalPalette.current
     val verses = Azkar.verses(item)
     val mubeen = item == ZikrItem.YASEEN_MUBEEN
     val pass = counts.session.coerceIn(0, 7)
     val stopVerse = if (mubeen && pass < 7) Surahs.MUBEEN_VERSES[pass] else null
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    LaunchedEffect(counts.session) { if (mubeen) listState.animateScrollToItem(0) }
-    val digits = java.text.NumberFormat.getInstance(java.util.Locale.forLanguageTag("ar-EG"))
+    val digits = remember { java.text.NumberFormat.getInstance(java.util.Locale.forLanguageTag("ar-EG")) }
     val family = arabicFamily(font)
+    val style = TextStyle(fontFamily = family, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 42.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Justify)
     Column(modifier) {
         if (mubeen) {
             Text(
-                if (stopVerse != null) stringResource(R.string.mubeen_pass, pass + 1, stopVerse) else stringResource(R.string.mubeen_finish),
-                style = MaterialTheme.typography.labelLarge,
-                color = p.accent,
-                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 4.dp).testTag("mubeen_status"),
+                if (stopVerse != null) stringResource(R.string.mubeen_chip, pass + 1, stopVerse) else stringResource(R.string.mubeen_finish),
+                style = MaterialTheme.typography.labelMedium,
+                color = Ink,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(bottom = 4.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(GoldSoft.copy(alpha = 0.35f))
+                    .border(0.8.dp, Gold.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .testTag("mubeen_status"),
             )
         }
-        androidx.compose.foundation.lazy.LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .testTag("long_reader"),
-        ) {
-            items(verses.size) { i ->
-                val n = i + 1
-                val dim = stopVerse != null && n > stopVerse
-                val text = buildAnnotatedString {
-                    verses[i].split(' ').forEach { w ->
-                        val isMubeen = mubeen && n in Surahs.MUBEEN_VERSES && w.replace(Regex("[\\u064B-\\u065F\\u0670]"), "").contains("مبين")
-                        if (isMubeen) {
-                            withStyle(SpanStyle(color = Color(0xFF0E2A47), background = if (n == stopVerse) p.accentSoft else p.accentSoft.copy(alpha = 0.35f))) { append(w) }
-                        } else {
-                            append(w)
-                        }
-                        append(' ')
-                    }
-                    withStyle(SpanStyle(color = p.accent)) { append("\uFD3F" + digits.format(n.toLong()) + "\uFD3E") }
-                }
-                Text(
-                    text,
-                    style = TextStyle(
-                        fontFamily = family,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 24.sp,
-                        lineHeight = 46.sp,
-                        textDirection = TextDirection.Rtl,
-                        textAlign = TextAlign.Justify,
-                    ),
-                    color = p.text.copy(alpha = if (dim) 0.3f else 1f),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                )
-                if (n == stopVerse) {
+        if (mode == ReadMode.SCROLL) {
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            LaunchedEffect(counts.session) { if (mubeen) listState.animateScrollToItem(0) }
+            androidx.compose.foundation.lazy.LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).testTag("long_reader"),
+            ) {
+                items(verses.size) { i ->
+                    val n = i + 1
+                    val dim = stopVerse != null && n > stopVerse
                     Text(
-                        stringResource(R.string.mubeen_stop, pass + 1),
-                        style = TextStyle(fontFamily = Nastaliq, fontSize = 14.sp, lineHeight = 32.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Center),
-                        color = Color(0xFF0E2A47),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(p.accentSoft)
-                            .padding(8.dp),
+                        verseText(verses[i], n, mubeen, stopVerse, p.accent, p.accentSoft, digits),
+                        style = style,
+                        color = Ink.copy(alpha = if (dim) 0.3f else 1f),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     )
+                    if (n == stopVerse) StopBanner(pass)
+                }
+            }
+        } else {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).testTag("long_reader")) {
+                val measurer = rememberTextMeasurer()
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val widthPx = constraints.maxWidth
+                val footer = with(density) { 30.dp.toPx() }
+                val gap = with(density) { 6.dp.toPx() }
+                val pageH = constraints.maxHeight - footer
+                // Split the verses into pages that fit the frame exactly.
+                val pages = remember(widthPx, pageH, item, font) {
+                    val out = mutableListOf<IntRange>()
+                    var start = 0
+                    var used = 0f
+                    verses.indices.forEach { i ->
+                        val h = measurer.measure(verseText(verses[i], i + 1, false, null, p.accent, p.accentSoft, digits), style, constraints = Constraints(maxWidth = widthPx)).size.height + gap
+                        if (used + h > pageH * 0.97f && i > start) {
+                            out += start until i
+                            start = i
+                            used = 0f
+                        }
+                        used += h
+                    }
+                    out += start until verses.size
+                    out
+                }
+                val pager = androidx.compose.foundation.pager.rememberPagerState { pages.size }
+                LaunchedEffect(counts.session) { if (mubeen && pager.currentPage != 0) pager.animateScrollToPage(0) }
+                Column(Modifier.fillMaxSize()) {
+                    androidx.compose.foundation.pager.HorizontalPager(
+                        state = pager,
+                        reverseLayout = true,
+                        beyondViewportPageCount = 1,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    ) { pg ->
+                        Column(
+                            Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    // Pages turn like a book around the spine.
+                                    val off = (pager.currentPage - pg) + pager.currentPageOffsetFraction
+                                    cameraDistance = 16f * density.density
+                                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (off > 0) 0f else 1f, 0.5f)
+                                    rotationY = (off * 70f).coerceIn(-90f, 90f)
+                                    alpha = 1f - kotlin.math.abs(off).coerceAtMost(1f) * 0.5f
+                                },
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            pages.getOrNull(pg)?.forEach { i ->
+                                val n = i + 1
+                                val dim = stopVerse != null && n > stopVerse
+                                Text(
+                                    verseText(verses[i], n, mubeen, stopVerse, p.accent, p.accentSoft, digits),
+                                    style = style,
+                                    color = Ink.copy(alpha = if (dim) 0.3f else 1f),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 3.dp)
+                                        .then(if (n == stopVerse) Modifier.clip(RoundedCornerShape(10.dp)).background(GoldSoft.copy(alpha = 0.25f)) else Modifier),
+                                )
+                            }
+                        }
+                    }
+                    PageIndicator(pager.currentPage, pages.size, digits)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StopBanner(pass: Int) {
+    Text(
+        stringResource(R.string.mubeen_stop, pass + 1),
+        style = TextStyle(fontFamily = Nastaliq, fontSize = 14.sp, lineHeight = 32.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Center),
+        color = OnGold,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(GoldSoft)
+            .padding(8.dp),
+    )
+}
+
+/** «٢ / ٩» between two small gold stars, with a dot for each page. */
+@Composable
+private fun PageIndicator(page: Int, count: Int, digits: java.text.NumberFormat) {
+    Row(
+        Modifier.fillMaxWidth().height(30.dp).testTag("page_indicator"),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(9.dp)) { drawPath(khatam(center, size.minDimension / 2), Gold) }
+        Text(
+            "  " + digits.format((page + 1).toLong()) + " / " + digits.format(count.toLong()) + "  ",
+            style = TextStyle(fontFamily = arabicFamily(ArabicFont.AMIRI_QURAN), fontWeight = FontWeight.Bold, fontSize = 15.sp),
+            color = Gold,
+        )
+        Canvas(Modifier.size(9.dp)) { drawPath(khatam(center, size.minDimension / 2), Gold) }
+        if (count in 2..20) {
+            Spacer(Modifier.width(10.dp))
+            Canvas(Modifier.width((count * 9).dp).height(6.dp)) {
+                val g = size.width / count
+                for (k in 0 until count) {
+                    // Page one sits on the right, like a mushaf.
+                    val x = size.width - (k * g + g / 2)
+                    drawCircle(if (k == page) Gold else Gold.copy(alpha = 0.25f), if (k == page) 3.dp.toPx() else 2.dp.toPx(), androidx.compose.ui.geometry.Offset(x, size.height / 2))
                 }
             }
         }

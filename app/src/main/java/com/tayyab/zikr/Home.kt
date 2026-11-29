@@ -120,7 +120,7 @@ fun HomePage(state: ZikrState, today: Long, onOpen: (ZikrItem) -> Unit) {
             Canvas(Modifier.fillMaxWidth().height(300.dp)) {
                 tiles(44.dp.toPx())
                 drawRect(Gold, topLeft = Offset(0f, size.height - 12.dp.toPx()), size = Size(size.width, 12.dp.toPx()))
-                drawRect(Brush.verticalGradient(listOf(Ink.copy(alpha = 0.35f), Color.Transparent), endY = 120.dp.toPx()))
+                drawRect(Brush.verticalGradient(listOf(Deep.copy(alpha = 0.35f), Color.Transparent), endY = 120.dp.toPx()))
             }
             Column(Modifier.statusBarsPadding().padding(horizontal = 16.dp)) {
                 Row(
@@ -128,7 +128,7 @@ fun HomePage(state: ZikrState, today: Long, onOpen: (ZikrItem) -> Unit) {
                         .padding(top = 8.dp)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Ink)
+                        .background(Deep)
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                         .rise(0),
                     verticalAlignment = Alignment.CenterVertically,
@@ -136,7 +136,7 @@ fun HomePage(state: ZikrState, today: Long, onOpen: (ZikrItem) -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             LocalDate.ofEpochDay(today).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)).uppercase(),
-                            style = MaterialTheme.typography.labelSmall, color = Color(0xFFBFD2E8), letterSpacing = 1.2.sp, maxLines = 1,
+                            style = MaterialTheme.typography.labelSmall, color = OnDeep, letterSpacing = 1.2.sp, maxLines = 1,
                         )
                         Text(stringResource(R.string.greeting) + " · " + stringResource(greetingPart()), style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1)
                     }
@@ -221,7 +221,7 @@ private fun Mihrab(todayAll: Int, targetAll: Int, streak: Int, modifier: Modifie
             Text(
                 androidx.compose.ui.text.buildAnnotatedString {
                     append(fmt(todayAll))
-                    pushStyle(androidx.compose.ui.text.SpanStyle(fontSize = 20.sp, color = Color(0xFF6A7F98)))
+                    pushStyle(androidx.compose.ui.text.SpanStyle(fontSize = 20.sp, color = p.muted))
                     append(" / " + fmt(targetAll))
                     pop()
                 },
@@ -233,8 +233,8 @@ private fun Mihrab(todayAll: Int, targetAll: Int, streak: Int, modifier: Modifie
             Text("${(ring * 100).toInt()}%", style = MaterialTheme.typography.labelLarge, color = Gold)
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(fmt(streak), style = MaterialTheme.typography.headlineMedium, color = Color.White)
-            Text(stringResource(R.string.day_streak_label).uppercase(), style = MaterialTheme.typography.labelSmall, color = Color.White, letterSpacing = 1.sp)
+            Text(fmt(streak), style = MaterialTheme.typography.headlineMedium, color = OnGold)
+            Text(stringResource(R.string.day_streak_label).uppercase(), style = MaterialTheme.typography.labelSmall, color = OnGold, letterSpacing = 1.sp)
         }
     }
 }
@@ -263,11 +263,11 @@ private fun ArchBadge(label: String, filled: Boolean, size: androidx.compose.ui.
             val path = mihrab(this.size.width, this.size.height, 0f, shoulder = 0.48f)
             if (filled) drawPath(path, Brush.verticalGradient(listOf(GoldSoft, Gold)))
             else {
-                drawPath(path, TileSky)
-                drawPath(path, TileBlue.copy(alpha = 0.35f), style = Stroke(1.dp.toPx()))
+                drawPath(path, PaperDeep)
+                drawPath(path, Gold.copy(alpha = 0.55f), style = Stroke(1.dp.toPx()))
             }
         }
-        Text(label, style = MaterialTheme.typography.labelMedium, color = if (filled) Color.White else TileBlue, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = if (filled) OnGold else Ink, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
@@ -278,7 +278,7 @@ private fun NextUp(z: ZikrItem, c: Counts, today: Long, modifier: Modifier, onCl
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
-            .background(Ink)
+            .background(Brush.horizontalGradient(listOf(Deep2, Deep)))
             .border(1.dp, Gold, RoundedCornerShape(22.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -288,7 +288,7 @@ private fun NextUp(z: ZikrItem, c: Counts, today: Long, modifier: Modifier, onCl
         Box(
             Modifier.size(48.dp).clip(CircleShape).background(Brush.radialGradient(listOf(GoldSoft, Gold))),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons24.Right, stringResource(R.string.open), tint = Ink) }
+        ) { Icon(Icons24.Right, stringResource(R.string.open), tint = OnGold) }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
             Text(stringResource(R.string.next_up).uppercase(), style = MaterialTheme.typography.labelSmall, color = GoldSoft, letterSpacing = 1.5.sp)
@@ -298,7 +298,7 @@ private fun NextUp(z: ZikrItem, c: Counts, today: Long, modifier: Modifier, onCl
                 color = Color.White,
                 maxLines = 1,
             )
-            Text(stringResource(R.string.left_today, fmt((c.target - t).coerceAtLeast(0))), style = MaterialTheme.typography.labelMedium, color = Color(0xFFBFD2E8))
+            Text(stringResource(R.string.left_today, fmt((c.target - t).coerceAtLeast(0))), style = MaterialTheme.typography.labelMedium, color = OnDeep)
         }
     }
 }
@@ -313,7 +313,7 @@ private fun AzkarRow(z: ZikrItem, c: Counts, today: Long, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(if (complete) Brush.horizontalGradient(listOf(Color(0xFFFFF4D6), Paper)) else Brush.horizontalGradient(listOf(Paper, Paper)))
+            .background(if (complete) Brush.horizontalGradient(listOf(GoldSoft.copy(alpha = 0.35f), Paper)) else Brush.horizontalGradient(listOf(Paper, Paper)))
             .border(1.dp, Gold.copy(alpha = if (complete) 0.75f else 0.35f), RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp)

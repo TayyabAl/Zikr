@@ -88,4 +88,13 @@
     <string name="target_done">آج کا ہدف مکمل</string>
     <string name="day_streak_label">دن مسلسل</string>
     <string name="todays_zikr">آج کا ذکر</string>
+    <string name="mubeen_chip">Pass %1$d/7 · آیت %2$d پر رک کر دعا</string>
+    <string name="section_look">انداز</string>
+    <string name="section_reading">پڑھنا</string>
+    <string name="mode_flip">صفحہ پلٹیں</string>
+    <string name="mode_scroll">اسکرول</string>
+    <string name="mode_note">لمبی سورتیں مصحف کی طرح صفحہ بہ صفحہ پلٹیں گی۔</string>
+    <string name="section_wazaif">وظائف کی رہنمائی</string>
+    <string name="method">طریقہ</string>
+    <string name="targets_note">روزانہ ہدف بدلنے کے لیے ذکر پر ٹیپ کریں۔</string>
 </resources>

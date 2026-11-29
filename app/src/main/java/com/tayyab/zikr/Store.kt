@@ -15,6 +15,12 @@ enum class ZikrTheme(val dark: Boolean) { EMERALD_ROYAL(true), MIDNIGHT_GOLD(tru
 
 enum class ArabicFont { AMIRI_QURAN, SCHEHERAZADE, NASKH }
 
+/** Zikr 2.1 premium looks. */
+enum class LookId { SKY_GOLD, ISFAHAN, PEARL_ROSE, MIDNIGHT, EMERALD, ONYX }
+
+/** How long surahs are read: page by page like a book, or one long scroll. */
+enum class ReadMode { FLIP, SCROLL }
+
 data class Settings(
     val theme: ZikrTheme = ZikrTheme.EMERALD_ROYAL,
     val font: ArabicFont = ArabicFont.AMIRI_QURAN,
@@ -24,6 +30,8 @@ data class Settings(
     val showRoman: Boolean = false,
     val haptics: Boolean = true,
     val keepScreenOn: Boolean = true,
+    val look: LookId = LookId.SKY_GOLD,
+    val readMode: ReadMode = ReadMode.FLIP,
 )
 
 /** Counts for one zikr. */
@@ -96,6 +104,8 @@ class ZikrStore(private val context: Context) {
         val roman = booleanPreferencesKey("show_roman")
         val haptics = booleanPreferencesKey("haptics")
         val screen = booleanPreferencesKey("keep_screen_on")
+        val look = stringPreferencesKey("look")
+        val mode = stringPreferencesKey("read_mode")
         private fun name(base: String, z: ZikrItem) = if (z.key.isEmpty()) base else "${base}_${z.key}"
         fun session(z: ZikrItem) = intPreferencesKey(name("session", z))
         fun days(z: ZikrItem) = stringPreferencesKey(name("days", z))
@@ -121,6 +131,8 @@ class ZikrStore(private val context: Context) {
                 showRoman = p[K.roman] ?: d.showRoman,
                 haptics = p[K.haptics] ?: d.haptics,
                 keepScreenOn = p[K.screen] ?: d.keepScreenOn,
+                look = enumOr(p[K.look], d.look),
+                readMode = enumOr(p[K.mode], d.readMode),
             ),
             duhaRound = (p[K.duhaRound] ?: 1).coerceIn(1, 3),
             duhaStart = p[K.duhaStart] ?: 0L,
@@ -169,6 +181,8 @@ class ZikrStore(private val context: Context) {
                 showRoman = p[K.roman] ?: false,
                 haptics = p[K.haptics] ?: true,
                 keepScreenOn = p[K.screen] ?: true,
+                look = enumOr(p[K.look], LookId.SKY_GOLD),
+                readMode = enumOr(p[K.mode], ReadMode.FLIP),
             )
             val s = block(cur)
             p[K.theme] = s.theme.name
@@ -179,6 +193,8 @@ class ZikrStore(private val context: Context) {
             p[K.roman] = s.showRoman
             p[K.haptics] = s.haptics
             p[K.screen] = s.keepScreenOn
+            p[K.look] = s.look.name
+            p[K.mode] = s.readMode.name
         }
     }
 }

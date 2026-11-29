@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -80,16 +82,60 @@ private val typography = Typography().let { t ->
     )
 }
 
-/** Zikr 2.0: manuscript paper with tile blue and gold. */
-val SkyGold = Palette(
-    dark = false, background = Color(0xFFFBF6EA), backgroundEnd = Color(0xFFF3EAD6), card = Color(0xFFFFFDF7),
-    chip = Color(0xFFDCEBF8), text = Color(0xFF10294A), muted = Color(0xFF5A6E86), accent = Color(0xFFB8862B),
-    accentSoft = Color(0xFFF3DC9C), onAccent = Color(0xFF10294A), track = Color(0xFFE9DFC8),
-)
+/** One complete premium look: paper, ink, deep surfaces, tiles and gold. */
+@Immutable
+data class Look(
+    val id: LookId,
+    val dark: Boolean,
+    val bg: Color, val bgEnd: Color,
+    val paper: Color, val paperDeep: Color,
+    val ink: Color, val muted: Color,
+    val deep: Color, val deep2: Color, val onDeep: Color,
+    val tile: Color, val tileStar: Color,
+    val gold: Color, val goldSoft: Color, val onGold: Color,
+    val track: Color, val frame: Color,
+) {
+    val palette: Palette
+        get() = Palette(
+            dark = dark, background = bg, backgroundEnd = bgEnd, card = paper,
+            chip = if (dark) deep2 else tileStar, text = ink, muted = muted, accent = gold,
+            accentSoft = goldSoft, onAccent = onGold, track = track,
+        )
+}
+
+private fun c(v: Long) = Color(v)
+
+object Looks {
+    val SkyGold = Look(LookId.SKY_GOLD, false, c(0xFFFBF6EA), c(0xFFF3EAD6), c(0xFFFFFDF7), c(0xFFFBF1DC), c(0xFF10294A), c(0xFF5A6E86),
+        c(0xFF10294A), c(0xFF1B4373), c(0xFFBFD2E8), c(0xFF1F5C99), c(0xFFDCEBF8), c(0xFFB8862B), c(0xFFF3DC9C), c(0xFF10294A), c(0xFFE9DFC8), c(0xFFD9C694))
+    val Isfahan = Look(LookId.ISFAHAN, false, c(0xFFF1F7F5), c(0xFFDCECE8), c(0xFFFCFEFD), c(0xFFEAF5F2), c(0xFF0B2E33), c(0xFF4F6A6C),
+        c(0xFF0B3B40), c(0xFF136068), c(0xFFBFE3E0), c(0xFF0F6E73), c(0xFFCFEDEA), c(0xFFB0812A), c(0xFFF1D58C), c(0xFF0B2E33), c(0xFFD4E6E2), c(0xFFC9B98C))
+    val PearlRose = Look(LookId.PEARL_ROSE, false, c(0xFFFBF4F2), c(0xFFF3E2DF), c(0xFFFFFCFB), c(0xFFFAEDEA), c(0xFF3B1522), c(0xFF7C5B63),
+        c(0xFF4A1A2B), c(0xFF7A3049), c(0xFFF2D2DA), c(0xFF7E2F45), c(0xFFF7E3E8), c(0xFFB8862B), c(0xFFF3DC9C), c(0xFF3B1522), c(0xFFEED9D6), c(0xFFDDBFA0))
+    val Midnight = Look(LookId.MIDNIGHT, true, c(0xFF08101F), c(0xFF0E1A33), c(0xFF111C36), c(0xFF0C1529), c(0xFFF4EAD2), c(0xFF98A6C4),
+        c(0xFF040A16), c(0xFF17295A), c(0xFFAFC0E0), c(0xFF0F1E40), c(0xFF2B4782), c(0xFFD9AE55), c(0xFFF2D58E), c(0xFF120E04), c(0xFF23304F), c(0xFF5C4A25))
+    val Emerald = Look(LookId.EMERALD, true, c(0xFF061A14), c(0xFF0B2A20), c(0xFF0E2C22), c(0xFF0A221A), c(0xFFF3EEDC), c(0xFFA3BBAF),
+        c(0xFF03130E), c(0xFF124535), c(0xFFB7D2C5), c(0xFF0C3A2C), c(0xFF2C7A5E), c(0xFFE0BC66), c(0xFFF3DC9C), c(0xFF1D1504), c(0xFF1F4237), c(0xFF6B5A2B))
+    val Onyx = Look(LookId.ONYX, true, c(0xFF0B0B0C), c(0xFF151412), c(0xFF171613), c(0xFF100F0D), c(0xFFF2E7C9), c(0xFFA49C88),
+        c(0xFF000000), c(0xFF26231C), c(0xFFCFC6AE), c(0xFF1A1814), c(0xFF4A3F27), c(0xFFD4AF37), c(0xFFF0D98A), c(0xFF1A1404), c(0xFF2A2720), c(0xFF5E4D22))
+
+    val all = listOf(SkyGold, Isfahan, PearlRose, Midnight, Emerald, Onyx)
+    fun of(id: LookId) = all.first { it.id == id }
+}
+
+/** The active look; read by the colour getters in Ornaments.kt. */
+object Brand {
+    var look: Look by androidx.compose.runtime.mutableStateOf(Looks.SkyGold)
+}
+
+/** Kept for older code paths. */
+val SkyGold: Palette get() = Brand.look.palette
 
 @Composable
-fun ZikrTheme(@Suppress("UNUSED_PARAMETER") theme: ZikrTheme, content: @Composable () -> Unit) {
-    val p = SkyGold
+fun ZikrTheme(lookId: LookId, content: @Composable () -> Unit) {
+    val look = Looks.of(lookId)
+    if (Brand.look !== look) Brand.look = look
+    val p = look.palette
     val scheme = if (p.dark) {
         darkColorScheme(
             primary = p.accent, onPrimary = p.onAccent, secondary = p.accent, onSecondary = p.onAccent,

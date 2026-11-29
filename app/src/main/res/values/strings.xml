@@ -88,4 +88,13 @@
     <string name="target_done">Today\'s target complete</string>
     <string name="day_streak_label">Day streak</string>
     <string name="todays_zikr">Today\'s zikr</string>
+    <string name="mubeen_chip">Pass %1$d of 7 · stop at verse %2$d</string>
+    <string name="section_look">Look</string>
+    <string name="section_reading">Reading</string>
+    <string name="mode_flip">Flip pages</string>
+    <string name="mode_scroll">Scroll</string>
+    <string name="mode_note">Long surahs turn page by page, like a mushaf.</string>
+    <string name="section_wazaif">Wazaif guide</string>
+    <string name="method">Method</string>
+    <string name="targets_note">Tap a zikr to change its daily target.</string>
 </resources>

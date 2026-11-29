@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
-            val dark = state.settings.theme.dark
+            val dark = Looks.of(state.settings.look).dark
             LaunchedEffect(dark) {
                 val style = if (dark) {
                     SystemBarStyle.dark(AndroidColor.TRANSPARENT)
@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
                 }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            ZikrTheme(state.settings.theme) {
+            ZikrTheme(state.settings.look) {
                 ZikrApp(state, viewModel)
             }
         }
