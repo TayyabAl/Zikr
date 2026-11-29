@@ -666,19 +666,30 @@ private fun LongReader(item: ZikrItem, counts: Counts, font: ArabicFont, mode: R
                 val footer = with(density) { 30.dp.toPx() }
                 val gap = with(density) { 6.dp.toPx() }
                 val pageH = constraints.maxHeight - footer
-                // Split the verses into pages that fit the frame exactly.
+                // Mushaf-style pages: the verses flow as one paragraph; each page holds as many as fit.
+                fun pageText(r: IntRange, live: Boolean) = buildAnnotatedString {
+                    r.forEach { i ->
+                        val n = i + 1
+                        val dim = live && stopVerse != null && n > stopVerse
+                        val stop = live && n == stopVerse
+                        withStyle(SpanStyle(color = Ink.copy(alpha = if (dim) 0.3f else 1f), background = if (stop) GoldSoft.copy(alpha = 0.3f) else Color.Transparent)) {
+                            append(verseText(verses[i], n, mubeen && live, stopVerse, p.accent, p.accentSoft, digits))
+                        }
+                        append(' ')
+                    }
+                }
                 val pages = remember(widthPx, pageH, item, font) {
                     val out = mutableListOf<IntRange>()
                     var start = 0
-                    var used = 0f
-                    verses.indices.forEach { i ->
-                        val h = measurer.measure(verseText(verses[i], i + 1, false, null, p.accent, p.accentSoft, digits), style, constraints = Constraints(maxWidth = widthPx)).size.height + gap
-                        if (used + h > pageH * 0.97f && i > start) {
+                    var i = 0
+                    while (i < verses.size) {
+                        val h = measurer.measure(pageText(start..i, false), style, constraints = Constraints(maxWidth = widthPx)).size.height
+                        if (h > pageH * 0.98f && i > start) {
                             out += start until i
                             start = i
-                            used = 0f
+                        } else {
+                            i++
                         }
-                        used += h
                     }
                     out += start until verses.size
                     out
@@ -692,7 +703,7 @@ private fun LongReader(item: ZikrItem, counts: Counts, font: ArabicFont, mode: R
                         beyondViewportPageCount = 1,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     ) { pg ->
-                        Column(
+                        Box(
                             Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
@@ -703,20 +714,10 @@ private fun LongReader(item: ZikrItem, counts: Counts, font: ArabicFont, mode: R
                                     rotationY = (off * 70f).coerceIn(-90f, 90f)
                                     alpha = 1f - kotlin.math.abs(off).coerceAtMost(1f) * 0.5f
                                 },
-                            verticalArrangement = Arrangement.Center,
+                            contentAlignment = Alignment.TopCenter,
                         ) {
-                            pages.getOrNull(pg)?.forEach { i ->
-                                val n = i + 1
-                                val dim = stopVerse != null && n > stopVerse
-                                Text(
-                                    verseText(verses[i], n, mubeen, stopVerse, p.accent, p.accentSoft, digits),
-                                    style = style,
-                                    color = Ink.copy(alpha = if (dim) 0.3f else 1f),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 3.dp)
-                                        .then(if (n == stopVerse) Modifier.clip(RoundedCornerShape(10.dp)).background(GoldSoft.copy(alpha = 0.25f)) else Modifier),
-                                )
+                            pages.getOrNull(pg)?.let { r ->
+                                Text(pageText(r, true), style = style, color = Ink, modifier = Modifier.fillMaxWidth())
                             }
                         }
                     }

@@ -500,18 +500,15 @@ fun SettingsPage(
                         }
                     }
                     val day = Wazifa.dayOf(state.duhaStart, today)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            if (day > 0) stringResource(R.string.duha_started, day) else stringResource(R.string.duha_not_started),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = p.accent,
-                            modifier = Modifier.weight(1f),
-                        )
-                        androidx.compose.material3.Button(
-                            onClick = { onDuha(state.duhaRound, today) },
-                            modifier = Modifier.testTag("duha_start"),
-                        ) { Text(stringResource(R.string.duha_start_today)) }
-                    }
+                    Text(
+                        if (day > 0) stringResource(R.string.duha_started, day) else stringResource(R.string.duha_not_started),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = p.accent,
+                    )
+                    androidx.compose.material3.Button(
+                        onClick = { onDuha(state.duhaRound, today) },
+                        modifier = Modifier.fillMaxWidth().testTag("duha_start"),
+                    ) { Text(stringResource(R.string.duha_start_today)) }
                     Method(stringResource(R.string.duha_how_body), "guide_duha")
                 }
             }
