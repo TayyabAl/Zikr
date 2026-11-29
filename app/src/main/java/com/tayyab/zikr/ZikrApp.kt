@@ -354,7 +354,7 @@ fun duhaText(round: Int, currentKaaf: Int, done: Boolean, accent: Color, soft: C
                             fontSize = 0.62.em,
                             fontWeight = FontWeight.Bold,
                         ),
-                    ) { append("\u00A0" + Duha.YA_KAREEM + " ×" + digits.format(reps.toLong()) + "\u00A0") }
+                    ) { append("\u00A0" + Duha.YA_KAREEM + "\u00A0(" + digits.format(reps.toLong()) + ")\u00A0") }
                     append(' ')
                 }
             }
