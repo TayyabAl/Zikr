@@ -28,6 +28,7 @@ class ZikrViewModel(app: Application) : AndroidViewModel(app) {
     fun tap(z: ZikrItem) = viewModelScope.launch { store.count(z, today(), +1) }
     fun undo(z: ZikrItem) = viewModelScope.launch { store.count(z, today(), -1) }
     fun resetSession(z: ZikrItem) = viewModelScope.launch { store.resetSession(z) }
+    fun setDuha(round: Int, startDay: Long) = viewModelScope.launch { store.setDuha(round, startDay) }
     fun setTarget(z: ZikrItem, n: Int) = viewModelScope.launch { store.setTarget(z, n) }
     fun update(block: (Settings) -> Settings) = viewModelScope.launch { store.update(block) }
 }

@@ -85,6 +85,7 @@ private fun Stat(label: String, value: String, modifier: Modifier) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AnalysisPage(all: ZikrState, today: Long) {
     val p = LocalPalette.current
@@ -108,7 +109,7 @@ fun AnalysisPage(all: ZikrState, today: Long) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         PageTitle(stringResource(R.string.tab_analysis))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = filter == 0, onClick = { filter = 0 }, label = { Text(stringResource(R.string.all_azkar)) })
             ZikrItem.entries.forEach { z ->
                 FilterChip(selected = filter == z.ordinal + 1, onClick = { filter = z.ordinal + 1 }, label = { Text(zikrShortName(z)) })
@@ -233,7 +234,14 @@ private fun fontName(f: ArabicFont) = when (f) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsPage(s: Settings, state: ZikrState, onTarget: (ZikrItem, Int) -> Unit, onChange: ((Settings) -> Settings) -> Unit) {
+fun SettingsPage(
+    s: Settings,
+    state: ZikrState,
+    today: Long,
+    onDuha: (Int, Long) -> Unit,
+    onTarget: (ZikrItem, Int) -> Unit,
+    onChange: ((Settings) -> Settings) -> Unit,
+) {
     val p = LocalPalette.current
     Column(
         Modifier
@@ -263,7 +271,33 @@ fun SettingsPage(s: Settings, state: ZikrState, onTarget: (ZikrItem, Int) -> Uni
             }
         }
         SectionLabel(stringResource(R.string.daily_target))
-        ZikrItem.entries.forEach { z ->
+        Card(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(ZikrItem.DUHA.titleEn, style = MaterialTheme.typography.titleSmall, color = p.text)
+                Text(stringResource(R.string.duha_round_label), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (1..3).forEach { r ->
+                        FilterChip(
+                            selected = r == state.duhaRound,
+                            onClick = { onDuha(r, state.duhaStart) },
+                            label = { Text(stringResource(R.string.duha_round_chip, r, Wazifa.repsFor(r))) },
+                            modifier = Modifier.testTag("duha_round_$r"),
+                        )
+                    }
+                }
+                val day = Wazifa.dayOf(state.duhaStart, today)
+                Text(
+                    if (day > 0) stringResource(R.string.duha_started, day) else stringResource(R.string.duha_not_started),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = p.accent,
+                )
+                androidx.compose.material3.Button(
+                    onClick = { onDuha(state.duhaRound, today) },
+                    modifier = Modifier.testTag("duha_start"),
+                ) { Text(stringResource(R.string.duha_start_today)) }
+            }
+        }
+        ZikrItem.entries.filter { it != ZikrItem.DUHA }.forEach { z ->
             val target = state.of(z).target
             Card(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -316,7 +350,7 @@ private fun SwitchRow(label: String, value: Boolean, onChange: (Boolean) -> Unit
 }
 
 @Composable
-fun zikrShortName(z: ZikrItem) = stringResource(if (z == ZikrItem.TANJEENA) R.string.short_tanjeena else R.string.short_hashr)
+fun zikrShortName(z: ZikrItem) = if (Locale.getDefault().language == "ur") z.titleUr else z.titleEn
 
 /** Home: today at a glance, each zikr with its progress, and the week. */
 @Composable
@@ -404,6 +438,14 @@ fun HomePage(state: ZikrState, today: Long, onOpen: (ZikrItem) -> Unit) {
                     )
                     Text(zikrTitleEn(z), style = MaterialTheme.typography.titleSmall, color = p.text)
                     Text(stringResource(R.string.today_of, fmt(t), fmt(c.target)), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                    if (z == ZikrItem.DUHA) {
+                        val day = Wazifa.dayOf(state.duhaStart, today)
+                        Text(
+                            stringResource(R.string.duha_round_day, state.duhaRound, Wazifa.repsFor(state.duhaRound), if (day > 0) "$day/9" else "—"),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = p.accent,
+                        )
+                    }
                     Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(p.track)) {
                         Box(Modifier.fillMaxWidth((t.toFloat() / c.target.coerceAtLeast(1)).coerceIn(0.02f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Brush.horizontalGradient(listOf(p.accentSoft, p.accent))))
                     }

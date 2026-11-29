@@ -59,4 +59,16 @@
     <string name="of_target">of %1$s today</string>
     <string name="open">Open</string>
     <plurals name="streak_days"><item quantity="one">%1$d-day streak</item><item quantity="other">%1$d-day streak</item></plurals>
+    <string name="duha_round_day">Round %1$d (×%2$d) · Day %3$s</string>
+    <string name="duha_position">Kaaf %1$d/9 · Ya Kareem %2$d/%3$d</string>
+    <string name="duha_done_today">Today\'s wazifa complete, MashaAllah</string>
+    <string name="duha_how">Method</string>
+    <string name="duha_how_title">Surah Ad-Duha wazifa</string>
+    <string name="duha_how_body">سورۃ الضحیٰ کا وظیفہ (جیسا آپ نے بتایا):\n• فجر کی نماز کے بعد اسی جگہ بیٹھ کر پڑھیں۔\n• سورت میں ۹ جگہ حرف \"ک\" آتا ہے۔ ہر \"ک\" والے لفظ کے بعد ۹ بار «یَا کَرِیْمُ» پڑھیں، پھر سورت آگے جاری رکھیں۔\n• ۹ دن تک روزانہ کریں۔\n• اگر پہلے ۹ دن میں مراد پوری نہ ہو تو اگلے ۹ دن ہر \"ک\" کے بعد ۱۸ بار، اور پھر بھی نہ ہو تو اگلے ۹ دن ۲۷ بار۔\n\nکاؤنٹر ہر «یا کریم» گنتا ہے اور اگلا \"ک\" خود نمایاں کر دیتا ہے۔ یہ روایتی وظیفہ ہے، حدیث سے ثابت نہیں۔</string>
+    <string name="ok">OK</string>
+    <string name="duha_round_label">Round: Ya Kareem after each kaaf</string>
+    <string name="duha_round_chip">Round %1$d · ×%2$d</string>
+    <string name="duha_started">Day %1$d of 9 in this round</string>
+    <string name="duha_not_started">Not started. Tap below after Fajr on day one.</string>
+    <string name="duha_start_today">Start the 9 days from today</string>
 </resources>

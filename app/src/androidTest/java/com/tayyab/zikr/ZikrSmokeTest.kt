@@ -60,6 +60,19 @@ class ZikrSmokeTest {
         rule.onNodeWithTag("tap").performClick()
         shot("02b-hashr")
 
+        rule.onNodeWithTag("select_DUHA").performClick()
+        waitTag("duha_position")
+        repeat(10) { rule.onNodeWithTag("tap").performClick() }
+        rule.waitUntil(10_000) {
+            rule.onAllNodes(androidx.compose.ui.test.hasTestTag("duha_position") and androidx.compose.ui.test.hasText("Kaaf 2/9", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        shot("02d-duha-wazifa")
+        rule.onNodeWithTag("duha_how").performClick()
+        rule.waitForIdle()
+        shot("02e-duha-method")
+        androidx.test.espresso.Espresso.pressBack()
+        rule.waitForIdle()
+
         rule.onNodeWithTag("tab_home").performClick()
         waitTag("home")
         shot("02c-home-after")

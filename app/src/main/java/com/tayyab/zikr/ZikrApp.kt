@@ -53,6 +53,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -90,7 +96,11 @@ fun ZikrApp(state: ZikrState, vm: ZikrViewModel) {
                     }
                     1 -> ZikrPage(state, vm, ZikrItem.entries[zikr]) { zikr = it.ordinal }
                     2 -> AnalysisPage(state, vm.today())
-                    else -> SettingsPage(state.settings, state, onTarget = { z, n -> vm.setTarget(z, n) }) { f -> vm.update(f) }
+                    else -> SettingsPage(
+                        state.settings, state, vm.today(),
+                        onDuha = { r, start -> vm.setDuha(r, start) },
+                        onTarget = { z, n -> vm.setTarget(z, n) },
+                    ) { f -> vm.update(f) }
                 }
             }
             BottomBar(tab) { tab = it }
@@ -147,7 +157,14 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
     val view = LocalView.current
     val counts = state.of(item)
     val today = counts.today(vm.today())
-    val text = if (item == ZikrItem.TANJEENA) Durood.ARABIC else HashrAyat.ARABIC
+    val dayNo = vm.today()
+    val duhaPos = Wazifa.position(today, state.duhaRound)
+    val text: AnnotatedString = if (item == ZikrItem.DUHA) {
+        duhaText(state.duhaRound, duhaPos.first, today >= counts.target, p.accent, p.accentSoft)
+    } else {
+        AnnotatedString(Azkar.arabic(item))
+    }
+    val short = text.length < 220
     var sparks by remember { mutableIntStateOf(0) }
     val onTap: () -> Unit = {
         if (s.haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -164,6 +181,7 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
             .padding(horizontal = 14.dp),
     ) {
         ZikrSelector(item, onSelect)
+        ItemInfo(item, state, dayNo, today, duhaPos)
         // The text card takes all free space; the font size is fitted so the full Durood shows.
         BoxWithConstraints(
             Modifier
@@ -180,17 +198,17 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
             val family = arabicFamily(s.font)
             val widthPx = constraints.maxWidth
             val heightPx = constraints.maxHeight
-            val style = remember(widthPx, heightPx, s.font, text) {
+            val style = remember(widthPx, heightPx, s.font, text, short) {
                 fun styleOf(size: Float) = TextStyle(
                     fontFamily = family,
                     fontWeight = FontWeight.Bold,
                     fontSize = size.sp,
                     lineHeight = (size * 1.85f).sp,
                     textDirection = TextDirection.Rtl,
-                    textAlign = TextAlign.Justify,
+                    textAlign = if (short) TextAlign.Center else TextAlign.Justify,
                 )
                 var lo = 12f
-                var hi = 44f
+                var hi = if (short) 38f else 44f
                 repeat(12) {
                     val mid = (lo + hi) / 2
                     val h = measurer.measure(text, styleOf(mid), constraints = Constraints(maxWidth = widthPx)).size.height
@@ -277,31 +295,31 @@ private fun CounterRow(state: Counts, today: Int, sparks: Int, onTap: () -> Unit
 @Composable
 private fun ZikrSelector(item: ZikrItem, onSelect: (ZikrItem) -> Unit) {
     val p = LocalPalette.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp, bottom = 8.dp)
-            .clip(CircleShape)
-            .background(p.card)
-            .border(1.dp, p.accent.copy(alpha = 0.3f), CircleShape)
-            .padding(4.dp),
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(item) { listState.animateScrollToItem(item.ordinal) }
+    androidx.compose.foundation.lazy.LazyRow(
+        state = listState,
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        reverseLayout = true,
     ) {
-        ZikrItem.entries.forEach { z ->
+        items(ZikrItem.entries.size) { i ->
+            val z = ZikrItem.entries[i]
             val on = z == item
             Box(
                 Modifier
-                    .weight(1f)
                     .clip(CircleShape)
-                    .background(if (on) Brush.horizontalGradient(listOf(p.accentSoft, p.accent)) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
+                    .background(if (on) Brush.horizontalGradient(listOf(p.accentSoft, p.accent)) else Brush.horizontalGradient(listOf(p.card, p.card)))
+                    .border(1.dp, p.accent.copy(alpha = if (on) 0f else 0.35f), CircleShape)
                     .clickable { onSelect(z) }
-                    .padding(vertical = 2.dp)
+                    .padding(horizontal = 14.dp)
                     .testTag("select_${z.name}"),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    zikrTitleUr(z),
-                    style = TextStyle(fontFamily = Nastaliq, fontSize = 15.sp, lineHeight = 34.sp, textDirection = TextDirection.Rtl),
-                    color = if (on) p.onAccent else p.muted,
+                    z.titleUr,
+                    style = TextStyle(fontFamily = Nastaliq, fontSize = 14.sp, lineHeight = 34.sp, textDirection = TextDirection.Rtl),
+                    color = if (on) p.onAccent else p.text,
                     maxLines = 1,
                 )
             }
@@ -309,8 +327,91 @@ private fun ZikrSelector(item: ZikrItem, onSelect: (ZikrItem) -> Unit) {
     }
 }
 
-fun zikrTitleUr(z: ZikrItem) = if (z == ZikrItem.TANJEENA) Durood.TITLE_UR else HashrAyat.TITLE_UR
-fun zikrTitleEn(z: ZikrItem) = if (z == ZikrItem.TANJEENA) Durood.TITLE_EN else HashrAyat.TITLE_EN
+fun zikrTitleUr(z: ZikrItem) = z.titleUr
+fun zikrTitleEn(z: ZikrItem) = z.titleEn
+
+/** Ad-Duha with a gold «يا كريم ×n» marker after every kaaf word; the marker in progress is highlighted. */
+fun duhaText(round: Int, currentKaaf: Int, done: Boolean, accent: Color, soft: Color): AnnotatedString {
+    val reps = Wazifa.repsFor(round)
+    val digits = java.text.NumberFormat.getInstance(java.util.Locale.forLanguageTag("ar-EG"))
+    return buildAnnotatedString {
+        var kaaf = 0
+        Duha.VERSES.forEachIndexed { vi, verse ->
+            verse.split(' ').forEach { word ->
+                append(word)
+                append(' ')
+                if (word.contains(Duha.KAAF)) {
+                    kaaf++
+                    val now = !done && kaaf == currentKaaf
+                    withStyle(
+                        SpanStyle(
+                            color = if (now) Color(0xFF0E2A47) else accent,
+                            background = if (now) soft else Color.Transparent,
+                            fontSize = 0.62.em,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    ) { append("\u00A0" + Duha.YA_KAREEM + " ×" + digits.format(reps.toLong()) + "\u00A0") }
+                    append(' ')
+                }
+            }
+            withStyle(SpanStyle(color = accent)) { append("\uFD3F" + digits.format((vi + 1).toLong()) + "\uFD3E ") }
+        }
+    }
+}
+
+@Composable
+private fun ItemInfo(item: ZikrItem, state: ZikrState, dayNo: Long, today: Int, pos: Pair<Int, Int>) {
+    val p = LocalPalette.current
+    var showHow by remember { mutableStateOf(false) }
+    if (item == ZikrItem.DUHA) {
+        val day = Wazifa.dayOf(state.duhaStart, dayNo)
+        val reps = Wazifa.repsFor(state.duhaRound)
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.duha_round_day, state.duhaRound, reps, if (day > 0) "$day/9" else "—"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = p.text,
+                )
+                Text(
+                    if (today >= Wazifa.dailyTarget(state.duhaRound)) stringResource(R.string.duha_done_today)
+                    else stringResource(R.string.duha_position, pos.first, pos.second, reps),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = p.accent,
+                    modifier = Modifier.testTag("duha_position"),
+                )
+            }
+            androidx.compose.material3.TextButton(onClick = { showHow = true }, modifier = Modifier.testTag("duha_how")) {
+                Text(stringResource(R.string.duha_how), color = p.accent, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    } else if (item.purposeUr.isNotEmpty()) {
+        Text(
+            item.purposeUr,
+            style = TextStyle(fontFamily = Nastaliq, fontSize = 13.sp, lineHeight = 30.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Right),
+            color = p.muted,
+            maxLines = 2,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+        )
+    }
+    if (showHow) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showHow = false },
+            title = { Text(stringResource(R.string.duha_how_title)) },
+            text = {
+                Text(
+                    stringResource(R.string.duha_how_body),
+                    style = TextStyle(fontFamily = Nastaliq, fontSize = 15.sp, lineHeight = 36.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Right),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { showHow = false }) { Text(stringResource(R.string.ok)) } },
+        )
+    }
+}
 
 @Composable
 fun SectionLabel(text: String) {

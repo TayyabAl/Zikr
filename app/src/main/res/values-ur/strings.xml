@@ -59,4 +59,16 @@
     <string name="of_target">آج کا ہدف %1$s</string>
     <string name="open">کھولیں</string>
     <plurals name="streak_days"><item quantity="one">%1$d دن مسلسل</item><item quantity="other">%1$d دن مسلسل</item></plurals>
+    <string name="duha_round_day">دور %1$d (×%2$d) · دن %3$s</string>
+    <string name="duha_position">ک %1$d/9 · یا کریم %2$d/%3$d</string>
+    <string name="duha_done_today">آج کا وظیفہ مکمل، ماشاءاللہ</string>
+    <string name="duha_how">طریقہ</string>
+    <string name="duha_how_title">سورۃ الضحیٰ کا وظیفہ</string>
+    <string name="duha_how_body">سورۃ الضحیٰ کا وظیفہ (جیسا آپ نے بتایا):\n• فجر کی نماز کے بعد اسی جگہ بیٹھ کر پڑھیں۔\n• سورت میں ۹ جگہ حرف \"ک\" آتا ہے۔ ہر \"ک\" والے لفظ کے بعد ۹ بار «یَا کَرِیْمُ» پڑھیں، پھر سورت آگے جاری رکھیں۔\n• ۹ دن تک روزانہ کریں۔\n• اگر پہلے ۹ دن میں مراد پوری نہ ہو تو اگلے ۹ دن ہر \"ک\" کے بعد ۱۸ بار، اور پھر بھی نہ ہو تو اگلے ۹ دن ۲۷ بار۔\n\nکاؤنٹر ہر «یا کریم» گنتا ہے اور اگلا \"ک\" خود نمایاں کر دیتا ہے۔ یہ روایتی وظیفہ ہے، حدیث سے ثابت نہیں۔</string>
+    <string name="ok">ٹھیک ہے</string>
+    <string name="duha_round_label">دور: ہر \"ک\" کے بعد یا کریم</string>
+    <string name="duha_round_chip">دور %1$d · ×%2$d</string>
+    <string name="duha_started">اس دور کا دن %1$d از 9</string>
+    <string name="duha_not_started">ابھی شروع نہیں ہوا۔ پہلے دن فجر کے بعد نیچے ٹیپ کریں۔</string>
+    <string name="duha_start_today">آج سے 9 دن شروع کریں</string>
 </resources>

@@ -41,6 +41,9 @@ data class Counts(
 data class ZikrState(
     val loaded: Boolean = false,
     val settings: Settings = Settings(),
+    /** Ad-Duha wazifa: round 1..3 (×9, ×18, ×27) and the day the current round started (0 = not started). */
+    val duhaRound: Int = 1,
+    val duhaStart: Long = 0,
     val counts: Map<ZikrItem, Counts> = ZikrItem.entries.associateWith { Counts(target = it.defaultTarget) },
 ) {
     fun of(z: ZikrItem) = counts[z] ?: Counts(target = z.defaultTarget)
@@ -98,6 +101,8 @@ class ZikrStore(private val context: Context) {
         fun days(z: ZikrItem) = stringPreferencesKey(name("days", z))
         fun total(z: ZikrItem) = longPreferencesKey(name("total", z))
         fun target(z: ZikrItem) = intPreferencesKey(name("target", z))
+        val duhaRound = intPreferencesKey("duha_round")
+        val duhaStart = longPreferencesKey("duha_start")
     }
 
     private inline fun <reified E : Enum<E>> enumOr(raw: String?, d: E): E =
@@ -117,15 +122,22 @@ class ZikrStore(private val context: Context) {
                 haptics = p[K.haptics] ?: d.haptics,
                 keepScreenOn = p[K.screen] ?: d.keepScreenOn,
             ),
+            duhaRound = (p[K.duhaRound] ?: 1).coerceIn(1, 3),
+            duhaStart = p[K.duhaStart] ?: 0L,
             counts = ZikrItem.entries.associateWith { z ->
                 Counts(
                     session = p[K.session(z)] ?: 0,
                     days = CountLog.decode(p[K.days(z)]),
                     total = p[K.total(z)] ?: 0L,
-                    target = p[K.target(z)] ?: z.defaultTarget,
+                    target = if (z == ZikrItem.DUHA) Wazifa.dailyTarget((p[K.duhaRound] ?: 1).coerceIn(1, 3)) else p[K.target(z)] ?: z.defaultTarget,
                 )
             },
         )
+    }
+
+    suspend fun setDuha(round: Int, startDay: Long) = context.store.edit {
+        it[K.duhaRound] = round.coerceIn(1, 3)
+        it[K.duhaStart] = startDay
     }
 
     suspend fun setTarget(z: ZikrItem, target: Int) = context.store.edit { it[K.target(z)] = target.coerceIn(1, 100_000) }

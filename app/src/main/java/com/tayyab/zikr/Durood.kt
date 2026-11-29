@@ -30,8 +30,3 @@ object HashrAyat {
     const val SOURCE = "Quran 59:22–24, Tanzil Quran Simple text via fawazahmed0/quran-api (edition ara-quransimple)."
 }
 
-/** The azkar in the app. The first keeps the original storage keys so earlier counts stay. */
-enum class ZikrItem(val key: String, val defaultTarget: Int) {
-    TANJEENA("", 100),
-    HASHR("hashr", 3),
-}

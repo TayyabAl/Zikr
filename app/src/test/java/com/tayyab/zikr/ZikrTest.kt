@@ -23,6 +23,36 @@ class ZikrTest {
     }
 
     @Test
+    fun duha_textHasNineKaaf_andMatchesChecksum() {
+        val sha = MessageDigest.getInstance("SHA-256").digest(Duha.VERSES.joinToString("").toByteArray()).joinToString("") { "%02x".format(it) }
+        assertEquals(Duha.SHA256, sha)
+        assertEquals(11, Duha.VERSES.size)
+        assertEquals(9, Duha.VERSES.sumOf { v -> v.count { it == Duha.KAAF } })
+        assertEquals(9, Duha.VERSES.flatMap { it.split(' ') }.count { it.contains(Duha.KAAF) })
+    }
+
+    @Test
+    fun wazifa_positionAndRounds() {
+        assertEquals(81, Wazifa.dailyTarget(1))
+        assertEquals(162, Wazifa.dailyTarget(2))
+        assertEquals(243, Wazifa.dailyTarget(3))
+        assertEquals(1 to 0, Wazifa.position(0, 1))
+        assertEquals(2 to 0, Wazifa.position(9, 1))
+        assertEquals(9 to 8, Wazifa.position(80, 1))
+        assertEquals(9 to 9, Wazifa.position(81, 1))
+        assertEquals(2 to 1, Wazifa.position(19, 2))
+        assertEquals(1, Wazifa.dayOf(100, 100))
+        assertEquals(9, Wazifa.dayOf(100, 108))
+        assertEquals(0, Wazifa.dayOf(100, 109))
+        assertEquals(0, Wazifa.dayOf(0, 5))
+    }
+
+    @Test
+    fun duas_areNonEmptyArabic() {
+        ZikrItem.entries.forEach { assertTrue(it.name, Azkar.arabic(it).isNotBlank()) }
+    }
+
+    @Test
     fun allDays_addsEveryZikr() {
         val st = ZikrState(counts = mapOf(ZikrItem.TANJEENA to Counts(days = mapOf(1L to 10)), ZikrItem.HASHR to Counts(days = mapOf(1L to 3, 2L to 1))))
         assertEquals(mapOf(1L to 13, 2L to 1), st.allDays)
