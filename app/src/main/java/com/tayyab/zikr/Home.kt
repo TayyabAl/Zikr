@@ -216,13 +216,13 @@ private fun Hero(todayAll: Int, targetAll: Int, streak: Int, done: Int, modifier
                 Text(fmt(todayAll), style = MaterialTheme.typography.displayMedium, color = Color.White)
                 Text(stringResource(R.string.of_target, fmt(targetAll)), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFBFD7EE))
                 Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Badge(pluralStringResource(R.plurals.streak_days, streak, streak))
                     Badge(stringResource(R.string.done_count, done, ZikrItem.entries.size))
                 }
             }
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(118.dp)) {
-                Canvas(Modifier.size(118.dp)) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(108.dp)) {
+                Canvas(Modifier.size(108.dp)) {
                     val st = 11.dp.toPx()
                     val box = Size(size.width - st, size.height - st)
                     val tl = Offset(st / 2, st / 2)
@@ -247,6 +247,8 @@ private fun Badge(text: String) {
         text,
         style = MaterialTheme.typography.labelMedium,
         color = Navy,
+        maxLines = 1,
+        softWrap = false,
         modifier = Modifier
             .clip(CircleShape)
             .background(Brush.horizontalGradient(listOf(Color(0xFFFFF1C9), Color(0xFFF1D58C))))

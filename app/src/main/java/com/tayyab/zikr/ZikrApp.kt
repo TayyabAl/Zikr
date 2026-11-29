@@ -305,7 +305,7 @@ private fun CounterRow(state: Counts, today: Int, sparks: Int, onTap: () -> Unit
                 style = MaterialTheme.typography.displaySmall,
                 modifier = Modifier.testTag("session"),
             )
-            Text(stringResource(R.string.today_of, fmt(today), fmt(target)), style = MaterialTheme.typography.labelLarge, color = p.accent)
+            Text(stringResource(R.string.today_of, fmt(today), fmt(target)), style = MaterialTheme.typography.labelLarge, color = p.accent, maxLines = 1, softWrap = false)
         }
         Spacer(Modifier.width(12.dp))
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(78.dp)) {
