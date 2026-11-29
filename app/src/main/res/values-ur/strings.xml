@@ -76,4 +76,14 @@
     <string name="mubeen_stop">مبین %1$d — یہاں رک کر دعا کریں، پھر + دبائیں</string>
     <string name="mubeen_how_title">یٰسین ۷ مبین</string>
     <string name="mubeen_how_body">سورۃ یٰسین ۷ مبین کا وظیفہ (عام طور پر بتایا جانے والا طریقہ):\n• سورۃ یٰسین شروع کریں اور پہلے «مبین» (آیت ۱۲) پر رک کر اپنی دعا کریں۔\n• پھر شروع سے پڑھیں اور دوسرے مبین (آیت ۱۷) تک جائیں، دعا کریں۔\n• اسی طرح ہر بار شروع سے پڑھتے ہوئے آیت ۲۴، ۴۷، ۶۰، ۶۹ اور ۷۷ کے مبین پر دعا کریں۔\n• ساتویں مبین کے بعد سورت آخر تک مکمل کریں۔\n\nہر مبین پر دعا کے بعد + دبائیں: ایپ خود شروع پر لے جائے گی اور اگلا رکنے کا مقام نمایاں کرے گی۔ آخر میں سورت مکمل کر کے آخری بار + دبائیں۔\nعلماء کے مطابق یہ مباح عمل ہے، مگر حدیث میں منقول نہیں۔</string>
+    <string name="part_morning">صبح بخیر — درود سے آغاز کریں</string>
+    <string name="part_noon">دوپہر بخیر</string>
+    <string name="part_evening">شام بخیر</string>
+    <string name="part_night">شب بخیر — دن کا اختتام ذکر سے</string>
+    <string name="your_azkar">آپ کے اذکار</string>
+    <string name="next_up">اگلا ذکر</string>
+    <string name="left_today">آج کے %1$s باقی</string>
+    <string name="done_count">%1$d/%2$d مکمل</string>
+    <string name="of_day">آج کا</string>
+    <string name="target_done">آج کا ہدف مکمل</string>
 </resources>

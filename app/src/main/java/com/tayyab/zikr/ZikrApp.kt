@@ -3,6 +3,7 @@ package com.tayyab.zikr
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -166,14 +167,34 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
     }
     val short = text.length < 220
     var sparks by remember { mutableIntStateOf(0) }
+    var celebrate by remember { mutableStateOf(false) }
+    LaunchedEffect(celebrate) {
+        if (celebrate) {
+            kotlinx.coroutines.delay(2_600)
+            celebrate = false
+        }
+    }
+    val shimmerT = androidx.compose.animation.core.rememberInfiniteTransition(label = "shimmer")
+    val sh by shimmerT.animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(3_200, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "sh",
+    )
+    val shimmer = Brush.linearGradient(
+        listOf(p.accent.copy(alpha = 0.25f), p.accentSoft, Color(0xFFFFF1C9), p.accentSoft, p.accent.copy(alpha = 0.25f)),
+        start = androidx.compose.ui.geometry.Offset(1400f * sh - 700f, 0f),
+        end = androidx.compose.ui.geometry.Offset(1400f * sh, 900f),
+    )
     val onTap: () -> Unit = {
         if (s.haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         if (CountLog.isMilestone(today, today + 1, counts.target)) {
             sparks++
             if (s.haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         }
+        if (today + 1 == counts.target) celebrate = true
         vm.tap(item)
     }
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -192,7 +213,7 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(26.dp))
                 .background(p.card)
-                .border(1.dp, p.accent.copy(alpha = 0.45f), RoundedCornerShape(26.dp))
+                .border(1.6.dp, shimmer, RoundedCornerShape(26.dp))
                 .padding(5.dp)
                 .border(0.6.dp, p.accent.copy(alpha = 0.25f), RoundedCornerShape(21.dp))
                 .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -223,6 +244,30 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
         }
         }
         CounterRow(counts, today, sparks, onTap, onUndo = { vm.undo(item) }, onReset = { vm.resetSession(item) })
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = celebrate,
+        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.7f),
+        exit = androidx.compose.animation.fadeOut(),
+        modifier = Modifier.align(Alignment.Center),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Sparks(sparks + 1000, p.accent, Modifier.size(340.dp))
+            Column(
+                Modifier
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFF2B6CB0), Color(0xFF0E3A66))))
+                    .border(1.5.dp, p.accentSoft, RoundedCornerShape(28.dp))
+                    .padding(horizontal = 28.dp, vertical = 20.dp)
+                    .testTag("celebrate"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("ماشاءاللہ", style = TextStyle(fontFamily = Nastaliq, fontSize = 30.sp, lineHeight = 64.sp, color = p.accentSoft))
+                Text(stringResource(R.string.target_done), style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Text(item.titleUr, style = TextStyle(fontFamily = Nastaliq, fontSize = 15.sp, lineHeight = 34.sp, color = Color(0xFFBFD7EE)))
+            }
+        }
+    }
     }
 }
 
@@ -264,6 +309,10 @@ private fun CounterRow(state: Counts, today: Int, sparks: Int, onTap: () -> Unit
         }
         Spacer(Modifier.width(12.dp))
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(78.dp)) {
+            val breath = Breathing()
+            Canvas(Modifier.size(78.dp)) {
+                drawCircle(p.accentSoft.copy(alpha = 0.25f + 0.35f * breath), radius = size.minDimension / 2 * (0.9f + 0.1f * breath))
+            }
             Sparks(sparks, p.accent, Modifier.size(150.dp))
             Box(
                 Modifier
