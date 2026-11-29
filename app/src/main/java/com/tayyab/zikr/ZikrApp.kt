@@ -111,40 +111,50 @@ fun ZikrApp(state: ZikrState, vm: ZikrViewModel) {
 
 @Composable
 private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
-    val p = LocalPalette.current
     val items = listOf(
         Triple(R.string.tab_home, Icons24.Home, "tab_home"),
         Triple(R.string.tab_zikr, Icons24.Bead, "tab_zikr"),
         Triple(R.string.tab_analysis, Icons24.Stats, "tab_analysis"),
         Triple(R.string.tab_settings, Icons24.Gear, "tab_settings"),
     )
-    Row(
+    Box(
         Modifier
             .fillMaxWidth()
-            .background(p.card)
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        items.forEachIndexed { i, (label, icon, tag) ->
-            val on = i == selected
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable { onSelect(i) }
-                    .padding(vertical = 6.dp)
-                    .testTag(tag),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(62.dp)
+                .clip(RoundedCornerShape(31.dp))
+                .background(Ink)
+                .border(1.dp, Gold.copy(alpha = 0.55f), RoundedCornerShape(31.dp))
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items.forEachIndexed { i, (label, icon, tag) ->
+                val on = i == selected
+                val name = stringResource(label)
                 Box(
                     Modifier
-                        .width(56.dp)
-                        .height(30.dp)
-                        .clip(CircleShape)
-                        .background(if (on) p.accentSoft else Color.Transparent),
+                        .weight(if (on) 1.6f else 1f)
+                        .height(50.dp)
+                        .clip(RoundedCornerShape(25.dp))
+                        .background(if (on) Brush.horizontalGradient(listOf(GoldSoft, Color(0xFFE6C474))) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent)))
+                        .clickable { onSelect(i) }
+                        .semantics { contentDescription = name }
+                        .testTag(tag),
                     contentAlignment = Alignment.Center,
-                ) { Icon(icon, null, tint = if (on) p.text else p.muted) }
-                Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = if (on) p.text else p.muted)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(icon, null, tint = if (on) Ink else Color(0xFFBFD2E8), modifier = Modifier.size(22.dp))
+                        if (on) {
+                            Spacer(Modifier.width(6.dp))
+                            Text(name, style = MaterialTheme.typography.labelLarge, color = Ink, maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
             }
         }
     }
@@ -202,46 +212,62 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
             .padding(horizontal = 14.dp),
     ) {
         ZikrSelector(item, onSelect)
-        ItemInfo(item, state, dayNo, today, duhaPos)
-        if (item.long) {
-            LongReader(item, counts, s.font, Modifier.weight(1f).fillMaxWidth())
-        } else {
-        // The text card takes all free space; the font size is fitted so the full Durood shows.
-        BoxWithConstraints(
+        // The manuscript page: gold double frame, an illuminated heading and the full text.
+        val frame = RoundedCornerShape(10.dp)
+        Column(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(p.card)
-                .border(1.6.dp, shimmer, RoundedCornerShape(26.dp))
+                .clip(frame)
+                .background(Paper)
+                .border(2.dp, Gold, frame)
                 .padding(5.dp)
-                .border(0.6.dp, p.accent.copy(alpha = 0.25f), RoundedCornerShape(21.dp))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-        ) {
-            val measurer = rememberTextMeasurer()
-            val family = arabicFamily(s.font)
-            val widthPx = constraints.maxWidth
-            val heightPx = constraints.maxHeight
-            val style = remember(widthPx, heightPx, s.font, text, short) {
-                fun styleOf(size: Float) = TextStyle(
-                    fontFamily = family,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = size.sp,
-                    lineHeight = (size * 1.85f).sp,
-                    textDirection = TextDirection.Rtl,
-                    textAlign = if (short) TextAlign.Center else TextAlign.Justify,
+                .border(1.dp, Color(0xFFD9C694), RoundedCornerShape(6.dp))
+                .background(Brush.verticalGradient(listOf(Paper, PaperDeep)), RoundedCornerShape(6.dp))
+                .then(
+                    if (item.long) Modifier
+                    else Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onTap() },
                 )
-                var lo = 12f
-                var hi = if (short) 38f else 44f
-                repeat(12) {
-                    val mid = (lo + hi) / 2
-                    val h = measurer.measure(text, styleOf(mid), constraints = Constraints(maxWidth = widthPx)).size.height
-                    if (h <= heightPx) lo = mid else hi = mid
+                .testTag("page"),
+        ) {
+            Unwan(item, counts.target)
+            Box(Modifier.padding(horizontal = 12.dp)) { ItemInfo(item, state, dayNo, today, duhaPos) }
+            if (item.long) {
+                LongReader(item, counts, s.font, Modifier.weight(1f).fillMaxWidth())
+            } else {
+                BoxWithConstraints(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                ) {
+                    val measurer = rememberTextMeasurer()
+                    val family = arabicFamily(s.font)
+                    val widthPx = constraints.maxWidth
+                    val heightPx = constraints.maxHeight
+                    val style = remember(widthPx, heightPx, s.font, text, short) {
+                        fun styleOf(size: Float) = TextStyle(
+                            fontFamily = family,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = size.sp,
+                            lineHeight = (size * 1.85f).sp,
+                            textDirection = TextDirection.Rtl,
+                            textAlign = if (short) TextAlign.Center else TextAlign.Justify,
+                        )
+                        var lo = 12f
+                        var hi = if (short) 38f else 44f
+                        repeat(12) {
+                            val mid = (lo + hi) / 2
+                            val h = measurer.measure(text, styleOf(mid), constraints = Constraints(maxWidth = widthPx)).size.height
+                            if (h <= heightPx) lo = mid else hi = mid
+                        }
+                        styleOf(lo)
+                    }
+                    Text(text, style = style, color = Ink, modifier = Modifier.fillMaxWidth().align(Alignment.Center).testTag("zikr_text"))
                 }
-                styleOf(lo)
             }
-            Text(text, style = style, color = p.text, modifier = Modifier.fillMaxWidth().testTag("zikr_text"))
-        }
+            GoldDivider(Modifier.fillMaxWidth().height(12.dp).padding(bottom = 2.dp))
+            Spacer(Modifier.height(6.dp))
         }
         CounterRow(counts, today, sparks, onTap, onUndo = { vm.undo(item) }, onReset = { vm.resetSession(item) })
     }
@@ -256,7 +282,7 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
             Column(
                 Modifier
                     .clip(RoundedCornerShape(28.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xFF2B6CB0), Color(0xFF0E3A66))))
+                    .background(Brush.verticalGradient(listOf(TileBlue, Ink)))
                     .border(1.5.dp, p.accentSoft, RoundedCornerShape(28.dp))
                     .padding(horizontal = 28.dp, vertical = 20.dp)
                     .testTag("celebrate"),
@@ -273,56 +299,78 @@ private fun ZikrPage(state: ZikrState, vm: ZikrViewModel, item: ZikrItem, onSele
 
 @Composable
 private fun CounterRow(state: Counts, today: Int, sparks: Int, onTap: () -> Unit, onUndo: () -> Unit, onReset: () -> Unit) {
-    val p = LocalPalette.current
     val target = state.target
     val progress by animateFloatAsState((today.toFloat() / target.coerceAtLeast(1)).coerceAtMost(1f), tween(500), label = "p")
     val pulse = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     val tapLabel = stringResource(R.string.tap_to_count)
-    val enabledTint = if (state.session > 0) p.text else p.muted.copy(alpha = 0.4f)
+    val light = Color(0xFFBFD2E8)
+    val enabledTint = if (state.session > 0) light else light.copy(alpha = 0.3f)
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp)
+            .padding(top = 10.dp, bottom = 2.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(p.card)
-            .border(1.dp, p.accent.copy(alpha = 0.3f), RoundedCornerShape(24.dp))
-            .padding(start = 8.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+            .background(Brush.verticalGradient(listOf(Color(0xFF173A63), Ink)))
+            .border(1.dp, Gold.copy(alpha = 0.55f), RoundedCornerShape(24.dp))
+            .padding(start = 2.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onUndo, enabled = state.session > 0, modifier = Modifier.testTag("undo")) {
-            Icon(Icons24.Undo, stringResource(R.string.undo), tint = enabledTint)
+        Column {
+            IconButton(onClick = onUndo, enabled = state.session > 0, modifier = Modifier.size(40.dp).testTag("undo")) {
+                Icon(Icons24.Undo, stringResource(R.string.undo), tint = enabledTint, modifier = Modifier.size(20.dp))
+            }
+            IconButton(onClick = onReset, enabled = state.session > 0, modifier = Modifier.size(40.dp).testTag("reset")) {
+                Icon(Icons24.Reset, stringResource(R.string.reset), tint = enabledTint, modifier = Modifier.size(20.dp))
+            }
         }
-        IconButton(onClick = onReset, enabled = state.session > 0, modifier = Modifier.testTag("reset")) {
-            Icon(Icons24.Reset, stringResource(R.string.reset), tint = enabledTint)
+        Column(Modifier.weight(1f).padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // Tasbeeh beads fill up with today's progress.
+            Canvas(Modifier.fillMaxWidth().height(18.dp)) {
+                val n = 15
+                val gap = size.width / n
+                val lit = (progress * n).toInt()
+                for (i in 0 until n) {
+                    val c = androidx.compose.ui.geometry.Offset(gap * (n - 1 - i) + gap / 2, size.height / 2)
+                    val now = i == lit && progress < 1f
+                    val r = if (now) 6.5.dp.toPx() else 4.6.dp.toPx()
+                    drawCircle(
+                        when {
+                            i < lit -> Gold
+                            now -> GoldSoft
+                            else -> Color.White.copy(alpha = 0.18f)
+                        },
+                        r, c,
+                    )
+                    if (i < lit) drawCircle(Color.White.copy(alpha = 0.35f), r * 0.35f, c.copy(x = c.x - r * 0.3f, y = c.y - r * 0.3f))
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    fmt(state.session),
+                    style = TextStyle(fontFamily = arabicFamily(ArabicFont.AMIRI_QURAN), fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 40.sp),
+                    color = GoldSoft,
+                    modifier = Modifier.testTag("session"),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.today_of, fmt(today), fmt(target)), style = MaterialTheme.typography.labelMedium, color = light, maxLines = 1, softWrap = false)
+            }
         }
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-            Text(
-                fmt(state.session),
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Light,
-                color = p.text,
-                style = MaterialTheme.typography.displaySmall,
-                modifier = Modifier.testTag("session"),
-            )
-            Text(stringResource(R.string.today_of, fmt(today), fmt(target)), style = MaterialTheme.typography.labelLarge, color = p.accent, maxLines = 1, softWrap = false)
-        }
-        Spacer(Modifier.width(12.dp))
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(78.dp)) {
             val breath = Breathing()
             Canvas(Modifier.size(78.dp)) {
-                drawCircle(p.accentSoft.copy(alpha = 0.25f + 0.35f * breath), radius = size.minDimension / 2 * (0.9f + 0.1f * breath))
+                drawCircle(GoldSoft.copy(alpha = 0.10f + 0.22f * breath), radius = size.minDimension / 2 * (0.9f + 0.1f * breath))
             }
-            Sparks(sparks, p.accent, Modifier.size(150.dp))
+            Sparks(sparks, GoldSoft, Modifier.size(150.dp))
             Box(
                 Modifier
-                    .size(70.dp)
+                    .size(68.dp)
                     .graphicsLayer {
                         scaleX = pulse.value
                         scaleY = pulse.value
                     }
                     .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(p.accentSoft, p.accent)))
+                    .background(Brush.radialGradient(listOf(Color(0xFFFFF3CF), Color(0xFFE2B85A), Gold)))
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         onTap()
                         scope.launch {
@@ -335,13 +383,46 @@ private fun CounterRow(state: Counts, today: Int, sparks: Int, onTap: () -> Unit
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(Modifier.fillMaxSize().padding(4.dp)) {
-                    val st = 4.dp.toPx()
-                    drawArc(p.onAccent.copy(alpha = 0.15f), 0f, 360f, false, style = Stroke(st))
-                    drawArc(p.onAccent, -90f, 360f * progress, false, style = Stroke(st, cap = StrokeCap.Round))
+                    val st = 3.5.dp.toPx()
+                    drawArc(Ink.copy(alpha = 0.15f), 0f, 360f, false, style = Stroke(st))
+                    drawArc(Ink, -90f, 360f * progress, false, style = Stroke(st, cap = StrokeCap.Round))
                 }
-                Text("+", fontSize = 30.sp, fontWeight = FontWeight.Light, color = p.onAccent)
+                Text("+", fontSize = 30.sp, fontWeight = FontWeight.Light, color = Ink)
             }
         }
+    }
+}
+
+/** Illuminated heading: a sky-blue band with gold stars and a paper cartouche holding the title. */
+@Composable
+private fun Unwan(item: ZikrItem, target: Int) {
+    Box(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 6.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+            drawRoundRect(TileSky, cornerRadius = r)
+            val cell = 15.dp.toPx()
+            var x = cell / 2
+            while (x < size.width) {
+                drawPath(star4(androidx.compose.ui.geometry.Offset(x, size.height * 0.28f), cell * 0.32f), Gold.copy(alpha = 0.45f))
+                drawPath(star4(androidx.compose.ui.geometry.Offset(x + cell / 2, size.height * 0.72f), cell * 0.32f), Gold.copy(alpha = 0.45f))
+                x += cell
+            }
+            drawRoundRect(Gold, cornerRadius = r, style = Stroke(1.4.dp.toPx()))
+            val cw = size.width * 0.66f
+            val ch = size.height - 10.dp.toPx()
+            val tl = androidx.compose.ui.geometry.Offset((size.width - cw) / 2, 5.dp.toPx())
+            drawRoundRect(Paper, topLeft = tl, size = androidx.compose.ui.geometry.Size(cw, ch), cornerRadius = androidx.compose.ui.geometry.CornerRadius(ch / 2))
+            drawRoundRect(Gold, topLeft = tl, size = androidx.compose.ui.geometry.Size(cw, ch), cornerRadius = androidx.compose.ui.geometry.CornerRadius(ch / 2), style = Stroke(1.dp.toPx()))
+        }
+        Text(
+            item.titleUr,
+            style = TextStyle(fontFamily = arabicFamily(ArabicFont.NASKH), fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 22.sp, textDirection = TextDirection.Rtl),
+            color = Ink,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(0.6f),
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -362,8 +443,8 @@ private fun ZikrSelector(item: ZikrItem, onSelect: (ZikrItem) -> Unit) {
             Box(
                 Modifier
                     .clip(CircleShape)
-                    .background(if (on) Brush.horizontalGradient(listOf(p.accentSoft, p.accent)) else Brush.horizontalGradient(listOf(p.card, p.card)))
-                    .border(1.dp, p.accent.copy(alpha = if (on) 0f else 0.35f), CircleShape)
+                    .background(if (on) Ink else p.card)
+                    .border(1.dp, Gold.copy(alpha = if (on) 0.9f else 0.45f), CircleShape)
                     .clickable { onSelect(z) }
                     .padding(horizontal = 14.dp)
                     .testTag("select_${z.name}"),
@@ -372,7 +453,7 @@ private fun ZikrSelector(item: ZikrItem, onSelect: (ZikrItem) -> Unit) {
                 Text(
                     z.titleUr,
                     style = TextStyle(fontFamily = Nastaliq, fontSize = 14.sp, lineHeight = 34.sp, textDirection = TextDirection.Rtl),
-                    color = if (on) p.onAccent else p.text,
+                    color = if (on) GoldSoft else p.text,
                     maxLines = 1,
                 )
             }
@@ -500,7 +581,7 @@ private fun LongReader(item: ZikrItem, counts: Counts, font: ArabicFont, modifie
                 if (stopVerse != null) stringResource(R.string.mubeen_pass, pass + 1, stopVerse) else stringResource(R.string.mubeen_finish),
                 style = MaterialTheme.typography.labelLarge,
                 color = p.accent,
-                modifier = Modifier.padding(bottom = 4.dp).testTag("mubeen_status"),
+                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 4.dp).testTag("mubeen_status"),
             )
         }
         androidx.compose.foundation.lazy.LazyColumn(
@@ -508,9 +589,6 @@ private fun LongReader(item: ZikrItem, counts: Counts, font: ArabicFont, modifie
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(p.card)
-                .border(1.dp, p.accent.copy(alpha = 0.45f), RoundedCornerShape(26.dp))
                 .padding(horizontal = 16.dp)
                 .testTag("long_reader"),
         ) {

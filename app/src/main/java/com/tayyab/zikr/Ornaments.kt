@@ -114,3 +114,65 @@ object Icons24 {
     val Left = line("left", "M15 5l-7 7 7 7")
     val Right = line("right", "M9 5l7 7-7 7")
 }
+
+// ---- Zikr 2.0: Mihrab & Tiles + Royal Manuscript ----
+
+val Ink = Color(0xFF10294A)
+val TileBlue = Color(0xFF1F5C99)
+val TileSky = Color(0xFFDCEBF8)
+val Gold = Color(0xFFB8862B)
+val GoldSoft = Color(0xFFF3DC9C)
+val Paper = Color(0xFFFFFDF7)
+val PaperDeep = Color(0xFFFBF1DC)
+
+/** Four-point star used in the blue tiles. */
+fun star4(c: Offset, r: Float): Path = Path().apply {
+    val inner = r * 0.42f
+    for (k in 0 until 8) {
+        val a = Math.toRadians(-90.0 + k * 45.0)
+        val rr = if (k % 2 == 0) r else inner
+        val x = c.x + rr * cos(a).toFloat()
+        val y = c.y + rr * sin(a).toFloat()
+        if (k == 0) moveTo(x, y) else lineTo(x, y)
+    }
+    close()
+}
+
+/** Blue and gold Islamic tiles filling the whole draw area. */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.tiles(cell: Float, sky: Color = TileSky, alpha: Float = 1f) {
+    drawRect(TileBlue.copy(alpha = alpha))
+    var y = 0f
+    while (y < size.height + cell) {
+        var x = 0f
+        while (x < size.width + cell) {
+            drawPath(star4(Offset(x + cell / 2, y + cell / 2), cell * 0.46f), sky.copy(alpha = 0.92f * alpha))
+            drawCircle(Gold.copy(alpha = alpha), cell * 0.09f, Offset(x + cell / 2, y + cell / 2))
+            drawCircle(Gold.copy(alpha = alpha), cell * 0.12f, Offset(x, y))
+            x += cell
+        }
+        y += cell
+    }
+}
+
+/** A pointed mihrab arch inside [w]×[h], inset by [i]. Open at the bottom when [closed] is false. */
+fun mihrab(w: Float, h: Float, i: Float, closed: Boolean = true, shoulder: Float = 0.40f): Path = Path().apply {
+    val s = h * shoulder
+    moveTo(i, h)
+    lineTo(i, s)
+    quadraticTo(i, h * 0.12f + i * 0.4f, w / 2, i)
+    quadraticTo(w - i, h * 0.12f + i * 0.4f, w - i, s)
+    lineTo(w - i, h)
+    if (closed) close()
+}
+
+/** Small gold divider: line · star · line. */
+@Composable
+fun GoldDivider(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val c = Offset(size.width / 2, size.height / 2)
+        val r = size.height / 2
+        drawLine(Gold.copy(alpha = 0.45f), Offset(c.x - size.width * 0.3f, c.y), Offset(c.x - r * 1.8f, c.y), 1.dp.toPx())
+        drawLine(Gold.copy(alpha = 0.45f), Offset(c.x + r * 1.8f, c.y), Offset(c.x + size.width * 0.3f, c.y), 1.dp.toPx())
+        drawPath(khatam(c, r), Gold)
+    }
+}

@@ -80,11 +80,11 @@ private val typography = Typography().let { t ->
     )
 }
 
-/** The single Zikr look: light sky blue with gold. */
+/** Zikr 2.0: manuscript paper with tile blue and gold. */
 val SkyGold = Palette(
-    dark = false, background = Color(0xFFEEF6FC), backgroundEnd = Color(0xFFD3E7F7), card = Color(0xFFFFFFFF),
-    chip = Color(0xFFE3F0FA), text = Color(0xFF0E2A47), muted = Color(0xFF52687F), accent = Color(0xFFB8862B),
-    accentSoft = Color(0xFFF1D58C), onAccent = Color(0xFF0E2A47), track = Color(0xFFD7E6F2),
+    dark = false, background = Color(0xFFFBF6EA), backgroundEnd = Color(0xFFF3EAD6), card = Color(0xFFFFFDF7),
+    chip = Color(0xFFDCEBF8), text = Color(0xFF10294A), muted = Color(0xFF5A6E86), accent = Color(0xFFB8862B),
+    accentSoft = Color(0xFFF3DC9C), onAccent = Color(0xFF10294A), track = Color(0xFFE9DFC8),
 )
 
 @Composable

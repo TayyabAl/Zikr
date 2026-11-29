@@ -57,9 +57,30 @@ import java.time.YearMonth
 import java.time.format.TextStyle as DayStyle
 import java.util.Locale
 
+/** Page heading on a strip of blue tiles inside a gold arch-topped band. */
 @Composable
 private fun PageTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, color = LocalPalette.current.text, modifier = Modifier.padding(top = 10.dp))
+    Box(
+        Modifier
+            .padding(top = 10.dp)
+            .fillMaxWidth()
+            .height(86.dp)
+            .clip(RoundedCornerShape(topStart = 43.dp, topEnd = 43.dp, bottomStart = 14.dp, bottomEnd = 14.dp))
+            .border(2.dp, Gold, RoundedCornerShape(topStart = 43.dp, topEnd = 43.dp, bottomStart = 14.dp, bottomEnd = 14.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.matchParentSize()) { tiles(34.dp.toPx()) }
+        Text(
+            text,
+            style = MaterialTheme.typography.titleLarge,
+            color = Ink,
+            modifier = Modifier
+                .clip(RoundedCornerShape(22.dp))
+                .background(Paper)
+                .border(1.dp, Gold, RoundedCornerShape(22.dp))
+                .padding(horizontal = 26.dp, vertical = 8.dp),
+        )
+    }
 }
 
 @Composable
@@ -67,10 +88,12 @@ private fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit)
     val p = LocalPalette.current
     Box(
         modifier
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(p.card)
-            .border(1.dp, p.accent.copy(alpha = 0.25f), RoundedCornerShape(22.dp))
-            .padding(16.dp),
+            .border(1.2.dp, p.accent.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+            .padding(4.dp)
+            .border(0.6.dp, p.accent.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+            .padding(12.dp),
     ) { content() }
 }
 

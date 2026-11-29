@@ -86,4 +86,6 @@
     <string name="done_count">%1$d/%2$d complete</string>
     <string name="of_day">of today</string>
     <string name="target_done">Today\'s target complete</string>
+    <string name="day_streak_label">Day streak</string>
+    <string name="todays_zikr">Today\'s zikr</string>
 </resources>

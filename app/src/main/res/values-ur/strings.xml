@@ -86,4 +86,6 @@
     <string name="done_count">%1$d/%2$d مکمل</string>
     <string name="of_day">آج کا</string>
     <string name="target_done">آج کا ہدف مکمل</string>
+    <string name="day_streak_label">دن مسلسل</string>
+    <string name="todays_zikr">آج کا ذکر</string>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash">#071F18</color>
+    <color name="splash">#10294A</color>
     <style name="Theme.Zikr" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/splash</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
